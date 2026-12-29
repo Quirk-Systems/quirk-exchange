@@ -1,7 +1,8 @@
 import {registry} from './registry.mjs'
 import {writeFileSync,readFileSync,copyFileSync} from 'node:fs'
 const db=registry(null),entries=[],skills=[],examples=[]
-const {version}=JSON.parse(readFileSync('package.json','utf8'))
+// The public lookup contract has its own published version.
+const {version}=JSON.parse(readFileSync('server.json','utf8'))
 for(const p of db.list()){
   const {name,description,category,keywords,version,tools,skills:ids,status,license}=p
   entries.push({name,description,category,keywords,version,tools,skills:ids,status,license})

@@ -32,7 +32,7 @@ trial('baseline',O,output,()=>{},'matches_supplied_baseline')
 trial('newline',O,output,x=>x.observed.stdout+='\n','mismatch')
 trial('drift',O,output,x=>x.observed.revision='r5','mismatch')
 trial('failed',O,output,x=>x.observed.exit_code=1,'nonzero_exit')
-import {mkdtempSync,rmSync,writeFileSync,cpSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync,cpSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {spawnSync} from 'node:child_process'
@@ -44,6 +44,22 @@ function temp(t){
  t.after(()=>rmSync(home,{recursive:true,force:true}))
  return home
 }
+test('npm pack excludes synthetic private files at the root and in public folders',t=>{
+ const home=temp(t),cwd=join(home,'fixture')
+ for(const dir of ['.quirk','licenses/.quirk','examples'])mkdirSync(join(cwd,dir),{recursive:true})
+ cpSync(join(root,'package.json'),join(cwd,'package.json'))
+ const controls=['examples/grant.json','licenses/NOTICE']
+ const markers=['private.html','.quirk/state.json','fixture.tgz','fixture.quirk.json',
+   'licenses/private.html','licenses/.quirk/state.json','licenses/fixture.tgz',
+   'licenses/fixture.quirk.json','examples/fixture.quirk.json']
+ for(const file of [...controls,...markers])writeFileSync(join(cwd,file),'synthetic')
+ const npm=process.env.npm_execpath?[process.execPath,process.env.npm_execpath]:['npm']
+ const r=spawnSync(npm[0],[...npm.slice(1),'pack','--json','--offline','--ignore-scripts'],{
+   cwd,encoding:'utf8',env:{...process.env,HOME:home,npm_config_cache:join(home,'cache')}})
+ assert.equal(r.status,0,r.stderr)
+ const paths=JSON.parse(r.stdout)[0].files.map(f=>f.path).sort()
+ assert.deepEqual(paths,[...controls,'package.json'].sort())
+})
 test('all distributed releases replay examples and have notices',t=>{
  const db=registry(temp(t))
  const items=db.list()

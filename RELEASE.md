@@ -1,3 +1,11 @@
+# Exchange 0.3.0 · local distribution
+
+This source adds Quirk Unify 0.2.0 and its local comparison contract. It corrects the commands shown after installation, limits npm contents to named files and exercises rollback and rejection reasons. A pin cannot update across publisher or source boundaries. Test a new profile independently when ownership changes.
+
+The remote lookup protocol and public plugin remain at 0.2.1. Only their bundled catalog data changes. The remote server can return the example and instructions. It cannot run a comparison on private inputs. The registry workflow and server record are unchanged. Source inclusion does not establish deployment or npm publication.
+
+Run the checks in VERIFICATION.md before promotion. Use the repository checkout for hosted tests and the local distribution for isolated installation.
+
 # Quirk Exchange 0.2.1
 
 The release starts with the 31 verified source files from the 0.2.1 candidate. Compared with 0.2.0 it adds the installed CLI with a separate user profile, release-specific downloads, a bundled-only export default, and onboarding and browser checks. Copilot draft #1 had no changed files at 95754bbd8ae6f02252bf6030e754ead83206ab63. No generated source was needed.

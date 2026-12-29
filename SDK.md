@@ -63,7 +63,7 @@ Include at least one tool or skill. Use LF front matter starting with a name mat
 | checklist | required and observed arrays | Missing and extra labels |
 | trial | prediction, threshold and observation strings | Unchanged record marked human_review |
 
-core is reserved for the two baseline checks. To add a new executable operation, change the SDK with reviewed source, a bounded input schema and regression tests. Never put executable code in a transfer. New versions are independent. There is no implicit dependency resolver or install hook.
+The core operation is reserved for the two quirk-local checks and [Quirk Unify](UNIFY.md). Unify requires Exchange 0.3.0 or later. To add a new executable operation, change the SDK with reviewed source, a bounded input schema and regression tests. Never put executable code in a transfer. New versions are independent. There is no implicit dependency resolver or install hook.
 
 ## Use the registry from JavaScript
 
