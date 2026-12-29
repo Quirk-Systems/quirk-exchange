@@ -1,4 +1,4 @@
-# Exchange 0.3.0 verification
+# Exchange 0.3.1 verification
 
 Run these checks in a clean checkout with Node 22 or later, npm, Python, Playwright, a compatible Chromium binary, the Python MCP client and the Codex CLI. Use disposable profiles. The local HTTP test requires loopback. Do not treat a skipped check as a pass.
 
@@ -12,6 +12,12 @@ Run these checks in a clean checkout with Node 22 or later, npm, Python, Playwri
     git diff --exit-code -- hosted
 
 The last three commands require the repository. The local tests exercise evidence identity, revision changes, stale controls, same-pin replay, failure reporting, source ownership and authenticated HTTP. The npm regression seeds nine unwanted files in a disposable fixture. The onboarding check verifies every shipped path, then compares public and local exports. The temporary plugin calls Unify over stdio and Streamable HTTP. The hosted checks verify fixed examples and refusal of private execution. Check actual hosted availability separately.
+
+## Creator regression
+
+In the offline catalog, choose Create and try `quirk-line-lock` and `quirk-applause-gate`. Each should show a name warning and no project commands. A fresh name should restore the commands. The browser and simulated UI tests cover this transition.
+
+In a fresh directory, run `quirk create quirk-line-lock` and `quirk create quirk-applause-gate` using the installed CLI. Both should exit with status 1 and leave no project directory. Run `quirk create fresh-start` to check that a new project can still be created. The offline onboarding test exercises both cases.
 
 ## Historical baseline · 0.2.1
 

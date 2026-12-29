@@ -40,7 +40,13 @@ def exercise(page, width, dest):
     page.click("#create")
     page.fill("#name", "../test")
     assert not page.locator("#instructions code").count()
+    for reserved in ("quirk-line-lock", "quirk-applause-gate"):
+        page.fill("#name", reserved)
+        assert not page.locator("#instructions code").count()
+        assert page.locator("#name").get_attribute("aria-invalid") == "true"
+        assert "appears in the catalog" in page.locator("#namehint").inner_text()
     page.fill("#name", "example-creator")
+    assert page.locator("#name").get_attribute("aria-invalid") == "false"
     assert "quirk run example_creator_note --example" in page.locator("#instructions").inner_text()
     fits()
     print(f"{width}px • discovery, version selection, command switch, download, creator validation and bounds passed")

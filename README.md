@@ -27,14 +27,14 @@ Restart the client after installation. Ask it to find a Quirk package for editin
 
 For a public npm release, first check the version and publisher, then install the exact version. If the version is unavailable, use the reviewed archive or source procedure below.
 
-    npm view quirk-exchange@0.3.0 version maintainers dist.integrity
-    npm install -g --ignore-scripts quirk-exchange@0.3.0
+    npm view quirk-exchange@0.3.1 version maintainers dist.integrity
+    npm install -g --ignore-scripts quirk-exchange@0.3.1
     quirk search writing
 
 
-Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable directory containing the reviewed `quirk-exchange-0.3.0.tgz`. If you have the extracted source instead, run `npm pack --offline --ignore-scripts` from its root to create that archive. Confirm the archive came from a source you trust. Install with your normal user account and an npm global directory on your PATH. Check for an existing command named `quirk` before installing.
+Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable directory containing the reviewed `quirk-exchange-0.3.1.tgz`. If you have the extracted source instead, run `npm pack --offline --ignore-scripts` from its root to create that archive. Confirm the archive came from a source you trust. Install with your normal user account and an npm global directory on your PATH. Check for an existing command named `quirk` before installing.
 
-    npm install --global --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.3.0.tgz
+    npm install --global --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.3.1.tgz
     quirk search writing
     quirk install quirk-line-lock@0.1.0
     quirk run quirk_line_lock --example
@@ -84,6 +84,8 @@ The first run finds two protected lines at positions 2 and 3. Version 0.2.0 adds
 The last two are instruction packages. Use a compatible agent or read the instructions directly. For example, run node quirk.mjs install code-review followed by node quirk.mjs skill code-review. Supporting text files are included in the manifest and generated plugin. Twelve Quirk OS registry candidates appear as references. Their labels and source links support discovery only.
 
 ## Create, exchange and update
+
+Choose a name outside the bundled packages and reference entries. The creator page checks the displayed catalog before offering commands. The CLI checks the bundled catalog before creating a folder. To revise your own project, edit its existing manifest and increment its version.
 
 Read [SDK.md](SDK.md) for the package format, examples and independent review.
 

@@ -11,7 +11,7 @@ const entry=realpathSync(process.argv[1])
 const runner=entry===join(root,'bin.mjs')?'quirk':
   entry===resolve('quirk.mjs')?'node quirk.mjs':
   "node '"+entry.replaceAll("'",process.platform==='win32'?"''":"'\\''")+"'"
-const usage=`Quirk Exchange   0.3.0   •   Node.js 22+
+const usage=`Quirk Exchange   0.3.1   •   Node.js 22+
   ${runner} search [words]
   show NAME[@VERSION]   install NAME[@VERSION]   list   history
   unify --example    unify INPUT.json    (requires quirk-unify)
@@ -34,7 +34,7 @@ function plugin(dest){
   mkdirSync(join(path,'.codex-plugin'),{recursive:true})
   mkdirSync(join(path,'skills'))
   save(join(target,'.agents/plugins/marketplace.json'),{name:'quirk-community',interface:{displayName:'Quirk Exchange'},plugins:[{name:'quirk-exchange',source:{source:'local',path:'./plugins/quirk-exchange'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'}]})
-  const meta={name:'quirk-exchange',version:'0.3.0',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
+  const meta={name:'quirk-exchange',version:'0.3.1',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
   save(join(path,'plugin.json'),meta)
   save(join(path,'.codex-plugin/plugin.json'),meta)
   save(join(path,'.mcp.json'),{mcpServers:{'quirk-exchange':{cwd:'.',command:'node',args:['./server.mjs']}}})
@@ -75,7 +75,10 @@ try{
       print(s.call(a,b==='--example'?tool.example:read(b)));break
     }
     case 'create':{
-      const p=create(a);mkdirSync(p.name);save(join(p.name,'quirk.json'),p)
+      const p=create(a)
+      assert(!registry(null).list().some(item=>item.name===p.name),
+        'Bundled and reference names are reserved. Choose a different package name.')
+      mkdirSync(p.name);save(join(p.name,'quirk.json'),p)
       print('Edit '+p.name+'/quirk.json then run '+runner+' pack '+p.name);break
     }
     case 'validate':case 'pack':{
