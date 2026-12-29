@@ -26,7 +26,7 @@ async def verify():
         home=Path(tmp)
         root=home/'exchange'
         shutil.copytree(Path(__file__).resolve().parent,root,ignore=shutil.ignore_patterns('.git','.quirk','node_modules','__pycache__'))
-        env=dict(os.environ,CODEX_HOME=str(home/'codex'),QUIRK_TOKEN=secrets.token_hex(32))
+        env=dict(os.environ,QUIRK_HOME=str(home/'pins'),CODEX_HOME=str(home/'codex'),QUIRK_TOKEN=secrets.token_hex(32))
         Path(env['CODEX_HOME']).mkdir()
         def cli(*args):
             return subprocess.check_output(args,cwd=root,env=env,text=True)

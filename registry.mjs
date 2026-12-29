@@ -20,9 +20,9 @@ function selector(id){
   return [n,v]
 }
 export function registry(home=join(root,'.quirk'),catalog=read(join(root,'registry.json'))){
-  const statePath=join(home,'state.json')
+  const statePath=home===null?null:join(home,'state.json')
   const initial=()=>({releases:[],active:{},history:{},log:[]})
-  const load=()=>existsSync(statePath)?read(statePath):initial()
+  const load=()=>statePath&&existsSync(statePath)?read(statePath):initial()
   function resolve(s){
     const all=[...catalog.releases,...s.releases]
     const ids=new Set()
@@ -44,6 +44,7 @@ export function registry(home=join(root,'.quirk'),catalog=read(join(root,'regist
     return {all,active}
   }
   function change(fn){
+    assert(statePath,'Read-only registry')
     mkdirSync(home,{recursive:true,mode:0o700})
     const lock=join(home,'write.lock')
     const fd=openSync(lock,'wx')
@@ -73,12 +74,14 @@ export function registry(home=join(root,'.quirk'),catalog=read(join(root,'regist
       const versions=entries(all).filter(x=>x.name===n).map(x=>x.version).sort(compare).reverse()
       return {name:n,version:p.version,description:p.description,author:p.author,category:p.category,license:p.license,
         keywords:p.keywords,tools:p.tools.map(x=>x.name),skills:p.skills.map(x=>x.name),source:p.source,
-        versions,status:'available',installed:s.active[n]?.version||null,sha256:b.sha256,...downloads?{bundle:b}:{}}
+        versions,status:'available',installed:s.active[n]?.version||null,sha256:b.sha256,...downloads?{bundle:b,earlier:versions.slice(1).map(v=>choose(all,n+'@'+v))}:{}}
     }).concat(catalog.references)
     return items.filter(p=>[p.name,p.description,p.category,p.author,...p.keywords,...p.skills,...p.tools].join(' ').toLowerCase().includes(query.toLowerCase()))
   }
   function install(id,action='install'){
+    assert(['install','update','remove','rollback'].includes(action),'Unknown action')
     const [n,v]=selector(id)
+    assert(!v||['install','update'].includes(action),'Use the package name without a version')
     return change((s,{all})=>{
       const before=s.active[n]||null
       if(action==='install'){

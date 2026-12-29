@@ -114,6 +114,10 @@ details[open] summary{margin-bottom:8px}
 .footer .ghost{white-space:nowrap}
 #notice{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:95%;background:var(--ink);color:white;padding:12px 18px;border-radius:10px;font-size:14px;z-index:30}
 #notice:empty{display:none}
+.runner{display:flex;align-items:center;gap:8px;font-size:14px;margin-left:auto}
+.runner select{height:40px;font-size:14px}
+@media(max-width:790px){nav.frame{flex-wrap:wrap;height:auto;min-height:66px;padding:10px 0;gap:6px}.runner{font-size:0;gap:0}.runner select{width:auto;font-size:13px;padding:0 5px}}
+@media(max-width:460px){nav.frame .runner{flex:1 1 100%;font-size:13px;justify-content:space-between}.runner select{height:34px}}
 @media(max-width:990px){
 .catalog{grid-template-columns:minmax(285px, .75fr) minmax(380px,1.12fr);gap:16px}
 .card{padding:14px}
@@ -167,7 +171,7 @@ nav{height:66px;gap:6px}
 <nav class="frame" aria-label="Exchange">
 <div class="brand"><div class="brandmark"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><path d="M26 15a11 11 0 1 1-11-11h11z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M15 15 28 28" stroke="currentColor" stroke-width="5"/></svg></div><div><b>Quirk</b> <span>Exchange</span></div></div>
 <div class="navtabs"><button id="discover" aria-pressed="true">Discover</button><button id="create" aria-pressed="false">Create</button></div>
-<span class="local">Offline catalog</span>
+<label class="runner">Commands <select id="runner" aria-label="Command style"><option value="node quirk.mjs">Source folder</option><option value="quirk">Installed CLI</option></select></label>
 </nav>
 </header>
 <main id="main" class="frame" tabindex="-1">
@@ -193,7 +197,7 @@ nav{height:66px;gap:6px}
 <div class="hero"><div><h1 id="createTitle">Create a capability</h1><p>Start with one useful operation. Package it for someone else to try.</p></div></div>
 <div class="creation">
 <section class="panel">
-<div class="lead"><span class="status available">Creator tools</span><h2>Choose a name</h2><p>Preview each command before running it in the folder containing quirk.mjs.</p></div>
+<div class="lead"><span class="status available">Creator tools</span><h2>Choose a name</h2><p>Choose the command style that matches your installation. Work in a new folder you can write to.</p></div>
 <div class="content"><label for="name">Package name</label>
 <input id="name" class="field" value="my-first-tool" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="namehint">
 <p id="namehint" aria-live="polite">Use 2–48 lowercase letters, digits or single internal hyphens. Start with a letter and avoid reserved names.</p></div>
@@ -222,6 +226,7 @@ const safeToken=s=>typeof s==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(s);
 let selected=null, activeButton, noticeTimer;
 const say=msg=>{clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',2400)};
 function command(text,primary=false){
+ text=text.replace(/^node quirk\.mjs /,$('runner').value+' ');
  const wrap=el('div',null,'command'+(primary?' primary':''));
  const code=el('code',text);
  const copy=button('',async()=>{
@@ -243,7 +248,15 @@ function section(parent,title,desc){
  const node=el('section',null,'section');parent.append(node);
  if(title)node.append(el('h3',title));if(desc)node.append(el('p',desc));return node
 }
-function display(p){
+function display(p,version){
+ if(p&&available(p)){
+  const all=[p.bundle,...(p.earlier||[])].filter(Boolean);
+  const bundle=all.find(b=>b.manifest?.version===version)||p.bundle;
+  if(bundle){
+   const m=bundle.manifest;
+   p={...p,...m,bundle,sha256:bundle.sha256,skills:m.skills.map(x=>x.name),tools:m.tools.map(x=>x.name)};
+  }
+ }
  $('detail').hidden=!p;
  const panel=$('panel');panel.replaceChildren();if(!p)return;
  const lead=el('div',null,'lead'), h=el('h2',p.name);h.id='current';h.tabIndex=-1;
@@ -251,7 +264,7 @@ function display(p){
  for(const text of [p.category,p.version&&'v'+p.version,p.author].filter(Boolean))tags.append(el('span',text,'tag'));
  lead.append($('art').content.cloneNode(true),statusBadge(p),h,el('p',p.description),tags);
  const body=el('div',null,'content');panel.append(lead,body);
- const versions=[...new Set([p.version,...arr(p.versions)].filter(safeToken))];
+ const versions=[...new Set([...arr(p.versions),p.version].filter(safeToken))];
  const canUse=available(p)&&safeToken(p.name)&&versions.length;
  if(canUse){
   const install=section(body), top=el('div',null,'sectiontitle');
@@ -260,8 +273,13 @@ function display(p){
   for(const ver of versions)choose.add(new Option('v'+ver,ver));
   if(versions.length>1)top.append(choose);
   const container=el('div');
-  choose.onchange=()=>container.replaceChildren(command('node quirk.mjs install '+p.name+'@'+choose.value,true));choose.onchange();
-  install.append(top,el('p','Run in a terminal from the folder containing quirk.mjs.'),container);
+  choose.value=p.version;
+  choose.onchange=()=>{
+   display(selected,choose.value);
+   $('panel').querySelector('select')?.focus({preventScroll:true})
+  };
+  container.replaceChildren(command('node quirk.mjs install '+p.name+'@'+choose.value,true));
+  install.append(top,el('p',$('runner').value==='quirk'?'Run in a terminal using the installed CLI.':'Run in a terminal from the folder containing quirk.mjs.'),container);
   if(p.bundle&&typeof p.bundle==='object'){
    const exchange=section(body,'Download version '+p.version);
    exchange.append(button('↓ Download '+p.name+'.quirk.json',()=>{
@@ -270,7 +288,7 @@ function display(p){
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)
    },'download'));
    const instructions=el('details');
-   instructions.append(el('summary','Bring this file into another registry'),el('p','Place the file beside quirk.mjs. Inspect it before importing, then install version '+p.version+'.'));
+   instructions.append(el('summary','Bring this file into another registry'),el('p','Run these from the folder with your download. For source commands keep quirk.mjs beside it. Inspect before importing, then install version '+p.version+'.'));
    for(const verb of ['inspect','import'])instructions.append(command('node quirk.mjs '+verb+' '+p.name+'.quirk.json'));
    exchange.append(instructions)
   }
@@ -319,16 +337,23 @@ function preview(){
  for(const [title,text,cmd] of [
   ['Create the folder','Pick a new name that is free in your current directory.','create '+name],
   ['Define the behavior','Edit '+name+'/quirk.json. Explain what users supply and what they should expect. Include a small, non-sensitive example.'],
+  ['Check the manifest','Replay the example and check the package structure.','validate '+name],
   ['Package your work','Inspect the file for personal information and confirm you can share its contents.','pack '+name],
   ['Inspect the package','Check the package details before importing.','inspect '+name+'.quirk.json'],
   ['Import the package','Try the same file another person would receive.','import '+name+'.quirk.json'],
-  ['Install and test','Exercise the example and a failure case. Share the .quirk.json file with its usage instructions when ready.','install '+name]
+  ['Install the package','Activate this release in the local registry.','install '+name],
+  ['Try the starter','If you changed the tool name, use the new one. Exercise a failure case before sharing.','run '+name.replaceAll('-','_')+'_note --example']
  ]){
   const step=el('li');step.append(el('h3',title),el('p',text));
   if(cmd)step.append(command('node quirk.mjs '+cmd));list.append(step)
  }
  area.append(list)
 }
+$('runner').onchange=()=>{
+ const version=$('panel').querySelector('select')?.value;
+ if(!$('creator').hidden)preview();
+ display(selected,version)
+};
 $('create').onclick=creator;$('discover').onclick=browse;$('name').oninput=preview;
 $('toggle').onclick=()=>$('creator').hidden?creator():browse();
 $('back').onclick=goBack;

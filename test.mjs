@@ -149,7 +149,7 @@ test('CLI creates, exports, imports, installs, runs and escapes an offline excha
  const home=temp(t)
  for(const f of ['core.mjs','registry.mjs','sdk.mjs','server.mjs','quirk.mjs','registry.json','template.html','LICENSE'])cpSync(join(root,f),join(home,f))
  function cli(...args){
-   const r=spawnSync(process.execPath,['quirk.mjs',...args],{cwd:home,encoding:'utf8'})
+   const r=spawnSync(process.execPath,['quirk.mjs',...args],{cwd:home,encoding:'utf8',env:{...process.env,QUIRK_HOME:join(home,'.quirk')}})
    assert.equal(r.status,0,r.stderr);return r.stdout
  }
  cli('create','demo-one')
@@ -165,7 +165,11 @@ test('CLI creates, exports, imports, installs, runs and escapes an offline excha
  cli('export','demo-one','copy.json')
  assert.deepEqual(read(join(home,'copy.json')),b)
  cli('exchange','share.html')
- assert.ok(!readFileSync(join(home,'share.html'),'utf8').includes(p.description))
+ assert.equal(readFileSync(join(home,'share.html'),'utf8'),readFileSync(join(root,'Exchange.html'),'utf8'))
+ cli('exchange','private.html','--include-local')
+ const local=readFileSync(join(home,'private.html'),'utf8')
+ assert.ok(local.includes('demo-one'))
+ assert.ok(!local.includes(p.description))
  cli('plugin','host')
  assert.equal(readFileSync(join(home,'host/plugins/quirk-exchange/skills/demo-one/SKILL.md'),'utf8'),p.skills[0].markdown)
 })
@@ -180,4 +184,40 @@ test('candidate registry adds a separate reviewed capability, rejects digest dri
  const db=registry(join(home,'store'),read(join(home,'next','registry.json')))
  db.install(p.manifest.name)
  assert.equal(db.snapshot().tools[0].name,'example_workflow_note')
+})
+test('bundled read-only catalog reproduces the published HTML and version metadata', () => {
+ const db=registry(null)
+ const entries=db.list('',true)
+ assert.throws(()=>db.install('quirk-line-lock'),/Read-only/)
+ const current=entries.find(p=>p.name==='quirk-line-lock')
+ assert.equal(current.earlier[0].manifest.version,'0.1.0')
+ assert.equal(current.earlier[0].manifest.tools.length,1)
+ const data=JSON.stringify({packages:entries}).replaceAll('<','\\u003c')
+ const expected=readFileSync('template.html','utf8').replace('__REGISTRY_JSON__',()=>data)
+ assert.equal(expected,readFileSync('Exchange.html','utf8'))
+})
+test('registry refuses undefined changes and versioned rollback selectors',t=>{
+ const db=registry(temp(t))
+ db.install('quirk-line-lock@0.1.0')
+ assert.throws(()=>db.install('quirk-line-lock','upgrade-anyway'))
+ assert.throws(()=>db.install('quirk-line-lock@0.2.0','rollback'))
+ assert.equal(db.log().length,1)
+})
+test('schema and runtime agree on maximum item length',t=>{
+ const db=registry(temp(t));db.install('quirk-line-lock')
+ const s=db.snapshot(),tool=s.definitions.find(t=>t.name==='quirk_line_lock')
+ assert.equal(tool.inputSchema.properties.locked.items.maxLength,1024)
+ assert.throws(()=>s.call(tool.name,{locked:['x'.repeat(1025)],draft:'x'}))
+})
+test('installed CLI works across directories, separates homes and hides user pins in shared HTML',t=>{
+ const home=temp(t),another=temp(t)
+ const run=(args,cwd,envHome=home)=>{
+   const r=spawnSync(process.execPath,[join(root,'bin.mjs'),...args],{cwd,encoding:'utf8',env:{...process.env,QUIRK_HOME:envHome}})
+   assert.equal(r.status,0,r.stderr);return r.stdout
+ }
+ run(['install','quirk-line-lock@0.1.0'],home)
+ assert.equal(JSON.parse(run(['list'],another))['quirk-line-lock'].version,'0.1.0')
+ assert.deepEqual(JSON.parse(run(['list'],another,another)),{})
+ run(['exchange','public.html'],another)
+ assert.equal(readFileSync(join(another,'public.html'),'utf8'),readFileSync(join(root,'Exchange.html'),'utf8'))
 })

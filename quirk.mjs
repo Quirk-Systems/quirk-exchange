@@ -6,17 +6,18 @@ import {api,stdio,spec} from './server.mjs'
 const json=x=>JSON.stringify(x,null,2)+'\n'
 const save=(file,value)=>writeFileSync(file,typeof value==='string'?value:json(value),{flag:'wx'})
 const print=x=>console.log(typeof x==='string'?x:JSON.stringify(x,null,2))
-const usage=`Quirk Exchange   0.2.0   •   Node.js 22+
+const usage=`Quirk Exchange   0.2.1   •   Node.js 22+
   node quirk.mjs search [words]
   show NAME[@VERSION]   install NAME[@VERSION]   list   history
   run TOOL --example    run TOOL INPUT.json     skill SKILL
   update NAME[@VERSION]   rollback NAME   remove NAME
   create NAME    validate FOLDER    pack FOLDER [OUT]
   inspect FILE   import FILE [SHA256]   export NAME[@VERSION] [OUT]
-  exchange OUT.html   plugin NEW_FOLDER   spec   api   mcp
+  exchange OUT.html [--include-local]   plugin NEW_FOLDER   spec   api   mcp
 `
 const [cmd,a,b,...rest]=process.argv.slice(2)
-const db=registry()
+const home=process.env.QUIRK_HOME || join(root,'.quirk')
+const db=registry(home)
 function plugin(dest){
   const s=db.snapshot()
   assert(s.active.length,'Install at least one package')
@@ -27,7 +28,7 @@ function plugin(dest){
   mkdirSync(join(path,'.codex-plugin'),{recursive:true})
   mkdirSync(join(path,'skills'))
   save(join(target,'.agents/plugins/marketplace.json'),{name:'quirk-community',interface:{displayName:'Quirk Exchange'},plugins:[{name:'quirk-exchange',source:{source:'local',path:'./plugins/quirk-exchange'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'}]})
-  const meta={name:'quirk-exchange',version:'0.2.0',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
+  const meta={name:'quirk-exchange',version:'0.2.1',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
   save(join(path,'plugin.json'),meta)
   save(join(path,'.codex-plugin/plugin.json'),meta)
   save(join(path,'.mcp.json'),{mcpServers:{'quirk-exchange':{cwd:'.',command:'node',args:['./server.mjs']}}})
@@ -81,11 +82,13 @@ try{
       save(file,bundle);print({file,sha256:bundle.sha256});break
     }
     case 'exchange':{
-      assert(a?.endsWith('.html'),'Supply a new .html output path')
-      const data=JSON.stringify({packages:db.list('',true)}).replaceAll('<','\\u003c')
+      assert(a?.endsWith('.html')&&(!b||b==='--include-local')&&!rest.length,'Usage: exchange NEW.html [--include-local]')
+      // A normal export must be independent of all user state, including pins.
+      const source=b==='--include-local'?db:registry(null)
+      const data=JSON.stringify({packages:source.list('',true)}).replaceAll('<','\\u003c')
       const template=readFileSync(join(root,'template.html'),'utf8')
       save(a,template.replace('__REGISTRY_JSON__',()=>data))
-      print('Created '+a+' with all catalog entries and latest release bundles. Review contents before sharing.');break
+      print('Created '+a+(b?' including private imports and local pins. Keep private until reviewed.':' with bundled entries only.'));break
     }
     case 'plugin':plugin(a);break
     case 'spec':print(spec(db.snapshot()));break
