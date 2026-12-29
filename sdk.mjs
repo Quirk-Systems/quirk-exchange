@@ -78,7 +78,7 @@ export function schema(t){
   const k=t.operation.kind
   if(k==='core')return core.find(x=>x.name===t.name).inputSchema
   const text={type:'string',minLength:1,maxLength:12000}
-  const list={type:'array',items:text,minItems:1,maxItems:64}
+  const list={type:'array',items:{...text,maxLength:1024},minItems:1,maxItems:64}
   const keys={preserve:{locked:list,draft:text},compare:{before:list,after:list},checklist:{required:list,observed:{...list,minItems:0}},trial:{prediction:text,observation:text,threshold:text}}
   const properties=keys[k]||Object.fromEntries([...t.operation.text.matchAll(/\{\{([a-z0-9_]+)\}\}/g)].map(m=>[m[1],text]))
   return {type:'object',properties,required:Object.keys(properties),additionalProperties:false}

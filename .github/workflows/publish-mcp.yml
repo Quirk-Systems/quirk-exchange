@@ -1,0 +1,90 @@
+name: Publish Quirk Exchange 0.2.1 to the MCP Registry
+'on':
+  push:
+    branches: [main]
+    paths: [server.json]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: quirk-exchange-mcp-0-2-1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Quirk-Systems/quirk-exchange' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ENDPOINT: https://quirk-exchange.vercel.app/mcp
+      ENTRY: https://registry.modelcontextprotocol.io/v0.1/servers/io.github.quirk-systems%2Fquirk-exchange/versions/0.2.1
+      MCP_PUBLISHER_VERSION: v1.8.1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: server.json
+          sparse-checkout-cone-mode: false
+
+      - name: Confirm the release, live MCP endpoint and registration state
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f server.json && test ! -L server.json || exit 1
+          jq -e --arg url "$ENDPOINT" '
+            .name == "io.github.quirk-systems/quirk-exchange" and .version == "0.2.1"
+            and ((.packages // []) == [])
+            and .remotes == [{"type":"streamable-http","url":$url}]
+          ' server.json >/dev/null
+          curl -fsS --proto '=https' --max-time 20 --max-filesize 65536 --retry 2 \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"publication-check","version":"0.2.1"}}}' \
+            "$ENDPOINT" | jq -e '
+              .jsonrpc == "2.0" and .id == 1 and .error == null
+              and .result.serverInfo.name == "quirk-exchange" and .result.serverInfo.version == "0.2.1"
+              and (.result.capabilities.tools | type == "object")
+            ' >/dev/null
+          status=$(curl -sS --proto '=https' --max-time 20 --retry 2 -o "$RUNNER_TEMP/entry.json" -w '%{http_code}' "$ENTRY")
+          case "$status" in
+            404) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            200) jq -e --slurpfile local server.json '
+                   .server.name == $local[0].name and .server.version == $local[0].version
+                   and .server.remotes == $local[0].remotes and ((.server.packages // []) == [])
+                 ' "$RUNNER_TEMP/entry.json" >/dev/null
+                 echo "Already registered at the expected endpoint." ;;
+            *) echo "Registry lookup failed with HTTP $status." >&2; exit 1 ;;
+          esac
+
+      - name: Install Cosign
+        if: steps.check.outputs.publish == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Verify signed publisher, validate and publish with GitHub OIDC
+        if: steps.check.outputs.publish == 'true'
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          for file in "$archive" "$archive.sigstore.json"; do
+            curl -fsSL --proto '=https' --max-time 60 --retry 2 -o "$file" "$base/$file"
+          done
+          echo "a06c9096dcb9727c13555b6be26c7effa707b01f06a4c561ba7a3635443cf2cc  $archive" | sha256sum --check -
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar xzf "$archive" mcp-publisher
+          cp "$GITHUB_WORKSPACE/server.json" server.json
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+          curl -fsS --proto '=https' --max-time 15 --retry 4 --retry-all-errors --retry-delay 5 "$ENTRY" |
+            jq -e --slurpfile local server.json '
+              .server.name == $local[0].name and .server.version == $local[0].version
+              and .server.remotes == $local[0].remotes and ((.server.packages // []) == [])
+            ' >/dev/null

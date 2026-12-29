@@ -2,7 +2,44 @@
 
 Find a creative or evidence-checking workflow, try it offline, then share a version someone else can inspect and run. One registry supplies the command line, a JavaScript SDK, Codex plugin snapshots, HTTP API and MCP.
 
-**Start with Node.js 22+**. Download and extract the project, then open [Exchange.html](Exchange.html) locally. Use a terminal in the same project directory. No npm install or cloud account is needed. The HTML catalog is a self-contained snapshot. It copies commands and downloads data packages. It cannot change an installation.
+## Public catalog and hosted MCP
+
+[Browse Quirk Exchange](https://quirk-exchange.vercel.app/) or connect a Streamable HTTP MCP client to `https://quirk-exchange.vercel.app/mcp`. No sign-in is required. Use quirk_search for public keywords, quirk_read_skill for a published skill name and quirk_example for an exact tool ID. The remote service reads a fixed snapshot. It has no private profiles, credentials, user uploads or delegated actions. Use the local CLI for your own material. [Privacy](https://quirk-exchange.vercel.app/privacy) · [Help](https://quirk-exchange.vercel.app/support) · [Terms](https://quirk-exchange.vercel.app/terms)
+
+### Add the public catalog to Codex
+
+    codex plugin marketplace add Quirk-Systems/quirk-exchange
+    codex plugin add quirk-exchange@quirk-exchange-public
+    codex mcp list
+
+Restart the client after installation. Ask it to find a Quirk package for editing protected lines. Remove the plugin with `codex plugin remove quirk-exchange@quirk-exchange-public`, then remove the marketplace with `codex plugin marketplace remove quirk-exchange-public`. The public catalog and the local plugin below use the same server name. Choose one per profile to avoid collisions.
+
+## Install on your computer
+
+For a public npm release, first check the version and publisher, then install the exact version. If the version is unavailable, use the reviewed archive or source procedure below.
+
+    npm view quirk-exchange@0.2.1 version maintainers dist.integrity
+    npm install -g --ignore-scripts quirk-exchange@0.2.1
+    quirk search writing
+
+
+Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable directory containing the reviewed `quirk-exchange-0.2.1.tgz`. If you have the extracted source instead, run `npm pack --offline --ignore-scripts` from its root to create that archive. Confirm the archive came from a source you trust. Install with your normal user account and an npm global directory on your PATH. Check for an existing command named `quirk` before installing.
+
+    npm install --global --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.2.1.tgz
+    quirk search writing
+    quirk install quirk-line-lock@0.1.0
+    quirk run quirk_line_lock --example
+    quirk update quirk-line-lock
+    quirk run quirk_revision_card --example
+    quirk exchange catalog.html
+
+Open the new catalog.html to browse offline. Set the command style to “Installed CLI”. The page copies commands and downloads data files. You control changes from the terminal. A single local npm archive is enough for installation. No public npm account or network access is needed.
+
+The installed CLI stores pins, imported releases and receipts under `~/.quirk-exchange`. Back up that directory before replacing the engine with another reviewed archive using the same installation command. Use `npm uninstall --global quirk-exchange` to remove the engine. The data directory remains available for recovery. Set `QUIRK_HOME` to a dedicated absolute directory for a separate local registry. Use one directory per project when different owners or rights apply.
+
+## Run directly from source
+
+For a self-contained workspace, extract the source ZIP and open [Exchange.html](Exchange.html) locally. Run the following commands from that folder. Direct invocation with `node quirk.mjs` defaults to the project's .quirk directory, preserving existing 0.2.0 installations. To reuse one of those from the installed CLI, set QUIRK_HOME to the absolute path of that existing .quirk directory. Explicit QUIRK_HOME applies to both entry points. In every source command below, you can replace `node quirk.mjs` with `quirk` to use the installed CLI and its profile.
 
     npm run demo
     npm test
@@ -52,11 +89,11 @@ The starter is private by default. Edit my-workshop/quirk.json to make it your o
 
 For an update, bump the version, keep author and source stable, edit the example and expected result together and pack into a fresh filename. Import the new file, inspect the exact version, then run node quirk.mjs update my-workshop@0.2.0. The command selects only from releases present locally. There are no background downloads. For bundled packages, update the trusted project checkout first, preserving .quirk. Public catalog maintainers must retain earlier releases for old pins. Inspect node quirk.mjs history to review local changes. Removing a package drops its pin and rollback history, leaving the registry entry and activity log.
 
-Use node quirk.mjs export NAME to share one version. The exchange command embeds **every** latest local manifest, including imports and unpublished drafts, in a new HTML file. Use it only from a clean workspace you can share. Installing a package does not activate it in another application.
+Use node quirk.mjs export NAME to share one version. The exchange command generates a fresh HTML catalog of bundled releases only. For a private backup, `node quirk.mjs exchange private.html --include-local` embeds all local releases, including imported drafts, old versions and installed version numbers. Keep that export private. Only distribute reviewed files you have rights to share. Installing a package does not activate it in another application.
 
 ## Use with agents and apps
 
-Start with at least one installed package. The following creates a new local Codex marketplace with the active releases only.
+Start with at least one installed package. A generated plugin includes every active package, even private ones. Inspect your active set with `node quirk.mjs list` first. The following creates a new local Codex marketplace with the active releases only.
 
     node quirk.mjs plugin market
     codex plugin marketplace add ./market
@@ -68,7 +105,7 @@ Open a new session. Ask the agent to call quirk_search with a query or quirk_rea
     codex plugin remove quirk-exchange@quirk-community
     codex plugin marketplace remove quirk-community
 
-For another stdio MCP client, use an absolute path in its configuration.
+For another stdio MCP client, use an absolute path in its configuration. Point at bin.mjs in place of quirk.mjs for the installed CLI profile. Keep QUIRK_HOME consistent between the client and installation.
 
     {"mcpServers":{"quirk-exchange":{"command":"node","args":["/absolute/path/to/quirk.mjs","mcp"]}}}
 
@@ -88,6 +125,6 @@ POST JSON to /v1/TOOL_NAME with the same header and Content-Type application/jso
 
 Packages are data. The SDK accepts fixed operations and bounded text resources. No package commands or custom JavaScript execute on import. Skills and examples can nevertheless influence an agent. Review all content before installing or sending it to a host. A SHA-256 digest identifies content but does not establish publisher identity. Author and source strings are self-declared. Use an independent trusted channel for approval. See [SECURITY.md](SECURITY.md).
 
-Optional integration check: python verify.py with Python 3.12, mcp 1.29.0, httpx, Codex CLI and port 7381 free. It uses a temporary profile, exercises both transports, removes the test plugin and discards its copy. Tests do not measure model adherence or grant authority.
+For an offline first-run check on POSIX, use `python3 onboarding.py`. The optional integration check uses `python3 verify.py` with Python 3.12, mcp 1.29.0, httpx, Codex CLI and port 7381 free. It uses a temporary profile, exercises both transports, removes the test plugin and discards its copy. Tests do not measure model adherence or grant authority.
 
 New implementation and original examples use the [MIT license](LICENSE). Quirk Design Tribunal and code-review keep their Apache-2.0 licenses and provenance in [licenses](licenses/) and their package notices. Quirk OS entries link to their source owners. Contributors retain rights in their own work.

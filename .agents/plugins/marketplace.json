@@ -1,0 +1,20 @@
+{
+  "name": "quirk-exchange-public",
+  "interface": {
+    "displayName": "Quirk Exchange"
+  },
+  "plugins": [
+    {
+      "name": "quirk-exchange",
+      "source": {
+        "source": "local",
+        "path": "./plugins/quirk-exchange"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

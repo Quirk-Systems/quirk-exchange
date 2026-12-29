@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "quirk-exchange": {
+      "url": "https://quirk-exchange.vercel.app/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
+    }
+  }
+}

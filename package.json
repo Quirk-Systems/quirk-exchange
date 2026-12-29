@@ -1,11 +1,69 @@
 {
-  "name":"quirk-exchange",
-  "version":"0.2.0",
-  "description":"Local registry, creator SDK and portable capability exchange for Quirk",
-  "license":"MIT",
-  "private":true,
-  "type":"module",
-  "engines":{"node":">=22"},
-  "exports":{"./sdk":"./sdk.mjs","./registry":"./registry.mjs"},
-  "scripts":{"test":"node --test test.mjs","start":"node quirk.mjs api","demo":"node demo.mjs"}
+  "name": "quirk-exchange",
+  "version": "0.2.1",
+  "description": "Local registry, creator SDK and portable capability exchange for Quirk",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    "./sdk": "./sdk.mjs",
+    "./registry": "./registry.mjs"
+  },
+  "scripts": {
+    "test": "node --test test.mjs ui.test.mjs",
+    "start": "node quirk.mjs api",
+    "demo": "node demo.mjs"
+  },
+  "bin": {
+    "quirk": "bin.mjs"
+  },
+  "files": [
+    "bin.mjs",
+    "quirk.mjs",
+    "core.mjs",
+    "registry.mjs",
+    "registry.json",
+    "server.mjs",
+    "sdk.mjs",
+    "review.mjs",
+    "demo.mjs",
+    "test.mjs",
+    "verify.py",
+    "browser_test.py",
+    "Exchange.html",
+    "template.html",
+    "examples/*.json",
+    "licenses/*",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.md",
+    "SDK.md",
+    "SECURITY.md",
+    "VERIFICATION.md",
+    "onboarding.py",
+    "ui.test.mjs"
+  ],
+  "mcpName": "io.github.quirk-systems/quirk-exchange",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Quirk-Systems/quirk-exchange.git"
+  },
+  "homepage": "https://quirk-exchange.vercel.app/",
+  "bugs": {
+    "url": "https://github.com/Quirk-Systems/quirk-exchange/issues"
+  },
+  "keywords": [
+    "mcp",
+    "agent-skills",
+    "quirk",
+    "codex",
+    "registry",
+    "exchange"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  }
 }

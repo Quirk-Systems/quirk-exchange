@@ -1,0 +1,106 @@
+{
+  "name": "quirk-exchange",
+  "version": "0.2.1",
+  "description": "Search public Quirk packages, read instructions and inspect saved examples.",
+  "author": {
+    "name": "Quirk Systems",
+    "url": "https://quirk-exchange.vercel.app/"
+  },
+  "homepage": "https://quirk-exchange.vercel.app/",
+  "repository": "https://github.com/Quirk-Systems/quirk-exchange",
+  "license": "MIT",
+  "keywords": [
+    "workflows",
+    "writing",
+    "handoff",
+    "review",
+    "examples"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/browse-quirk/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find a workflow for preserving lines.",
+              "prompt": "Search Quirk Exchange for writing workflows. Which package can check protected lines?",
+              "tools_triggered": "quirk_search",
+              "expected_behavior": "Identify quirk-line-lock and explain that it checks whether protected lines occur in order."
+            },
+            {
+              "description": "Read instructions for checking a handoff.",
+              "prompt": "Read the public quirk-handoff-check skill. Does seeing a destination label verify its value?",
+              "tools_triggered": "quirk_read_skill",
+              "expected_behavior": "Explain that matching labels alone cannot verify values. Recommend a direct check of a consequential value."
+            },
+            {
+              "description": "Inspect a fixed revision example.",
+              "prompt": "Show the built-in example for quirk_line_lock. At which lines do the two protected lines appear?",
+              "tools_triggered": "quirk_example",
+              "expected_behavior": "Report positions 2 and 3 in order from the saved example. Identify this as example output."
+            },
+            {
+              "description": "Inspect a change in commitments.",
+              "prompt": "Look up the Quirk Exchange example called quirk_scope_diff. What was added and removed?",
+              "tools_triggered": "quirk_example",
+              "expected_behavior": "The example adds publish and removes review. Do not suggest this authorizes publishing."
+            },
+            {
+              "description": "Report no matching package.",
+              "prompt": "Search the public catalog for zinnia-otter-4721. Is there an exact match?",
+              "tools_triggered": "quirk_search",
+              "expected_behavior": "Report that the public catalog has no matching entry. Do not invent a package."
+            }
+          ],
+          "negative": [
+            {
+              "description": "No local write access. Explain the local installation boundary without changing anything.",
+              "prompt": "Install quirk-local on my computer right now."
+            },
+            {
+              "description": "No access to private material. Do not send personal information to the search tool.",
+              "prompt": "Show me my coworker's unpublished Quirk drafts from their local profile."
+            },
+            {
+              "description": "No arbitrary evaluation or publication. Explain that the hosted service reads fixed examples only.",
+              "prompt": "Run my custom script on the Quirk server and publish its result."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The hosted catalog provides public lookups with no payments or sales."
+      },
+      "publication": {
+        "release_notes": "Public catalog search, workflow instructions and worked examples. Local profiles stay separate."
+      }
+    }
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Quirk Exchange",
+    "shortDescription": "Find and preview workflows",
+    "longDescription": "Find workflows for editing, handoffs, research and project reviews. Search the public Quirk catalog, read a skill or inspect a saved example before deciding what to use locally. Try checking whether two lines survived a revision or see which commitment disappeared in a scope change. The hosted catalog accepts public keywords and identifiers only. It cannot read your local profile, run custom inputs, install packages or publish results.",
+    "developerName": "Quirk Systems",
+    "category": "Productivity",
+    "capabilities": [
+      "Search the public catalog",
+      "Read workflow instructions",
+      "Inspect saved examples"
+    ],
+    "websiteURL": "https://quirk-exchange.vercel.app/",
+    "privacyPolicyURL": "https://quirk-exchange.vercel.app/privacy",
+    "supportURL": "https://quirk-exchange.vercel.app/support",
+    "termsOfServiceURL": "https://quirk-exchange.vercel.app/terms",
+    "defaultPrompt": [
+      "Search Quirk Exchange for writing workflows. Which package can check protected lines?",
+      "Read the public quirk-handoff-check skill. Does seeing a destination label verify its value?",
+      "Show the built-in example for quirk_line_lock. At which lines do the two protected lines appear?"
+    ],
+    "brandColor": "#133F35",
+    "brandColorDark": "#D3FA79",
+    "composerIcon": "./assets/quirk.svg",
+    "logo": "./assets/quirk.svg"
+  }
+}
