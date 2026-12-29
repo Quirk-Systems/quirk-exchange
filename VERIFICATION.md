@@ -26,3 +26,7 @@ Local verification on December 29, 2026 used Node 24.24.0, npm 11.21.3, Python 3
 The two simulated catalog tests cover filters, release-specific tools and downloads, validation of creator names and command style. A local Chromium launcher had no browser binary, so visual layout, clipboard permissions and native dialogs remain unverified. Use `python3 browser_test.py` with Python Playwright and its Chromium runtime, or set CHROMIUM to a compatible browser executable, for optional layout and download checks.
 
 These checks cover the local release. They do not establish hosted availability, publisher identity, application directory admission or model adherence.
+
+## Local 0.4.0-rc.1 checks
+
+Use the packaged source and `npm test` to check preview comparisons, owner changes, handoffs, protected text, Unify, rediscovery and queue consistency. Run `python3 onboarding.py` for isolated offline installations. Run `python3 browser_test.py` with Playwright and Chromium to test the selected preview command, layout and downloads. Run `python3 verify.py` for local stdio and HTTP transport checks. These tests use disposable profiles. The outcome app has a separate browser check and requires explicit review-file import. The release candidate is local and does not change marketplace or public version status.

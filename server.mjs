@@ -4,7 +4,7 @@ import {timingSafeEqual} from 'node:crypto'
 import {registry} from './registry.mjs'
 import {pathToFileURL} from 'node:url'
 
-const version='0.3.0'
+const version='0.4.0-rc.1'
 const supported=['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 export function spec(s){
   const paths={'/v1/registry':{get:{operationId:'listRegistry',responses:{200:{description:'Registry snapshot'}}}}}

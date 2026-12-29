@@ -1,0 +1,18 @@
+{
+  "schema": "quirk.possibilities/1",
+  "entries": [
+    {
+      "id": "EXAMPLE-01",
+      "owner": "fictional-owner",
+      "project": "fictional-project",
+      "author": "Fictional Workshop",
+      "source": "fictional:example-01",
+      "status": "dormant",
+      "idea": "Let a second writer revise one marked passage while keeping the ending intact.",
+      "obstacle": "The first workshop had a line checker but no way to send the exact editing instructions with the draft.",
+      "requires": ["quirk_line_lock", "quirk_revision_card"],
+      "trigger": "Both the line checker and revision card are active in the same local profile.",
+      "test": "In a disposable draft, check whether a second writer identifies the editable passage. Drop the exercise if they need the original conversation."
+    }
+  ]
+}

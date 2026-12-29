@@ -8,7 +8,10 @@ import tempfile
 
 def run(*command, expected_error=None, cwd, env):
     proc = subprocess.run(command, cwd=cwd, env=env, text=True, capture_output=True, check=False)
-    if expected_error is not None:
+    if expected_error == 'review':
+        if proc.returncode != 1 or not json.loads(proc.stdout)['results'][0]['needsReview']:
+            raise RuntimeError('Expected a review flag')
+    elif expected_error is not None:
         # Runtime warnings can precede the actual CLI diagnostic on stderr.
         messages = [line for line in proc.stderr.splitlines() if line.startswith('Quirk:')]
         if proc.returncode != 1 or messages != [f"Quirk: {expected_error}"]:
@@ -58,11 +61,27 @@ with tempfile.TemporaryDirectory() as tmp:
     cli(0, 'remove', 'quirk-unify')
     assert json.loads(cli(0, 'list')) == {}
     print("Unify pin, example, isolation and removal passed")
+    demo = source / 'examples' / 'possibilities.json'
+    cli(0, 'possibilities', 'bind', str(demo), 'fictional-owner', 'fictional-project')
     cli(0, 'install', 'quirk-line-lock@0.1.0')
     assert json.loads(cli(0, 'run', 'quirk_line_lock', '--example'))['positions'] == [2, 3]
+    assert json.loads(cli(1, 'impact', '--demo'))['results'][1]['missingAfter'] == ['quirk_revision_card']
+    before = cli(0, 'history')
+    impact = json.loads(cli(0, 'impact', 'quirk-line-lock@0.2.0', 'quirk_revision_card', expected_error='review'))['results'][0]
+    assert impact['missingNow'] == ['quirk_revision_card'] and impact['missingAfter'] == []
+    assert impact['needsReview'] and impact['skills']['changed'] == ['quirk-line-lock']
+    assert cli(0, 'history') == before
     cli(0, 'update', 'quirk-line-lock')
     cli(0, 'run', 'quirk_revision_card', '--example')
+    assert impact['hypotheticalRediscovery']['wouldOpen'] == ['EXAMPLE-01']
+    pending = json.loads(cli(0, 'possibilities', 'list'))['pending']
+    assert len(pending)==1 and pending[0]['authority']=='none'
+    assert not json.loads(cli(1, 'possibilities', 'list'))['bound']
+    cli(0, 'possibilities','review','EXAMPLE-01','review.json')
+    assert json.loads((people[0] / 'review.json').read_text())['revision'] == pending[0]['reviewId']
     cli(0, 'rollback', 'quirk-line-lock')
+    assert not json.loads(cli(0, 'possibilities', 'list'))['pending']
+    print("Private registry preview, review, export, profile separation and withdrawal passed")
     assert json.loads(cli(0, 'list'))['quirk-line-lock']['version'] == '0.1.0'
     cli(0, 'run', 'quirk_revision_card', '--example',
         expected_error='Install package first or supply JSON for discovery')

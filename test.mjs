@@ -163,7 +163,7 @@ test('HTTP auth, discovery, OpenAPI, validation, origin and size',async t=>{
 })
 test('CLI creates, exports, imports, installs, runs and escapes an offline exchange',t=>{
  const home=temp(t)
- for(const f of ['core.mjs','registry.mjs','sdk.mjs','server.mjs','quirk.mjs','registry.json','template.html','LICENSE'])cpSync(join(root,f),join(home,f))
+ for(const f of ['core.mjs','registry.mjs','rediscovery.mjs','possibilities.mjs','sdk.mjs','server.mjs','quirk.mjs','registry.json','template.html','LICENSE'])cpSync(join(root,f),join(home,f))
  function cli(...args){
    const r=spawnSync(process.execPath,['quirk.mjs',...args],{cwd:home,encoding:'utf8',env:{...process.env,QUIRK_HOME:join(home,'.quirk')}})
    assert.equal(r.status,0,r.stderr);return r.stdout
@@ -236,4 +236,105 @@ test('installed CLI works across directories, separates homes and hides user pin
  assert.deepEqual(JSON.parse(run(['list'],another,another)),{})
  run(['exchange','public.html'],another)
  assert.equal(readFileSync(join(another,'public.html'),'utf8'),readFileSync(join(root,'Exchange.html'),'utf8'))
+})
+
+import {impact} from './impact.mjs'
+import {existsSync} from 'node:fs'
+
+function impactCLI(home, status, ...args){
+ const path=join(home,'state.json')
+ const state=()=>existsSync(path)?readFileSync(path):null
+ const before=state()
+ const child=spawnSync(process.execPath,[join(root,'bin.mjs'),'impact',...args],
+   {cwd:home,encoding:'utf8',env:{...process.env,QUIRK_HOME:home}})
+ assert.equal(child.status,status,child.stderr+' '+child.stdout)
+ assert.deepEqual(state(),before)
+ if(status===2){assert.equal(child.stdout,'');return child.stderr}
+ return JSON.parse(child.stdout).results
+}
+test('impact demo ignores profile data and reports both directions',t=>{
+ const home=temp(t)
+ writeFileSync(join(home,'state.json'),'{broken local state')
+ const [up,down]=impactCLI(home,0,'--demo')
+ assert.deepEqual(up.added,['quirk_revision_card'])
+ assert.deepEqual(up.missingAfter,[])
+ assert.deepEqual(down.removed,['quirk_revision_card'])
+ assert.deepEqual(down.missingAfter,['quirk_revision_card'])
+ assert.equal(down.needsReview,true)
+ assert.match(impactCLI(home,2,'quirk-line-lock@0.1.0'),/Quirk:/)
+})
+test('impact sees actual pins, replays previous examples and never modifies the profile',t=>{
+ const home=temp(t),db=registry(home),v1='quirk-line-lock@0.1.0',v2='quirk-line-lock@0.2.0'
+ const initial=impactCLI(home,0,v1)[0]
+ assert.equal(initial.from,null)
+ assert.deepEqual(initial.required,[])
+ assert.equal(existsSync(join(home,'state.json')),false)
+ db.install(v1)
+ const required=['quirk_revision_card','quirk_line_lock','quirk_revision_card']
+ const up=impactCLI(home,1,v2,...required)[0]
+ assert.deepEqual(up.required,required.slice(0,2))
+ assert.deepEqual(up.missingNow,['quirk_revision_card'])
+ assert.deepEqual(up.missingAfter,[])
+ assert.deepEqual(up.skills.changed,['quirk-line-lock'])
+ assert.deepEqual(up.previousExampleReplay,[{tool:'quirk_line_lock',schemaChanged:false,result:'matches'}])
+ assert.equal(up.from.sha256,db.snapshot().pins['quirk-line-lock'].sha256)
+ assert.equal(up.to.sha256,db.bundle(v2).sha256)
+ db.install(v2,'update')
+ assert.equal(impactCLI(home,0,v2,...required)[0].needsReview,false)
+ assert.deepEqual(impactCLI(home,1,v1,...required)[0].missingAfter,['quirk_revision_card'])
+ db.install('quirk-line-lock','rollback')
+ assert.deepEqual(impactCLI(home,1,v2,...required)[0],up)
+})
+test('impact rejects ambiguous selectors and malformed tools',t=>{
+ const home=temp(t)
+ for(const args of [[],['--demo','extra'],['quirk-line-lock'],['quirk-line-lock@0.2.0','invalid.id'],['quirk-line-lock@9.9.9']]){
+   assert.match(impactCLI(home,2,...args),/Quirk:/)
+ }
+})
+test('impact detects behavior drift, input changes and skill removal without leaking examples',t=>{
+ const db=registry(temp(t)),base=create('studio-note')
+ db.ingest(pack(base));db.install(base.name)
+ const update=(version,modify)=>{
+   const p=structuredClone(base)
+   p.version=version
+   modify(p)
+   db.ingest(pack(p))
+   const result=impact(db,[p.name+'@'+version]).results[0]
+   assert.equal(result.needsReview,true)
+   assert.ok(!JSON.stringify(result).includes(base.tools[0].example.event))
+   return result
+ }
+ const change=update('0.2.0',p=>{
+   p.tools[0].operation.text='Changed '+p.tools[0].operation.text
+   p.tools[0].expected.draft='Changed '+p.tools[0].expected.draft
+ })
+ assert.deepEqual(change.previousExampleReplay,[{tool:'studio_note_note',schemaChanged:false,result:'output changed'}])
+ const rejection=update('0.3.0',p=>{
+   const tool=p.tools[0]
+   tool.operation.text='Only {{event}}'
+   delete tool.example.question
+   tool.expected.draft='Only '+tool.example.event
+ })
+ assert.deepEqual(rejection.previousExampleReplay,[{tool:'studio_note_note',schemaChanged:true,result:'input rejected'}])
+ assert.deepEqual(update('0.4.0',p=>{p.skills=[]}).skills.removed,['studio-note'])
+})
+test('impact flags collisions across packages and checks requirements on the entire profile',t=>{
+ const db=registry(temp(t)),p=create('second-owner')
+ db.install('quirk-line-lock')
+ p.tools[0].name='quirk_revision_card'
+ p.skills=db.bundle('quirk-line-lock').manifest.skills
+ db.ingest(pack(p))
+ const report=impact(db,['second-owner@0.1.0','quirk_line_lock','nonexistent_tool']).results[0]
+ assert.deepEqual(report.collisions,{tools:['quirk_revision_card'],skills:['quirk-line-lock']})
+ assert.deepEqual(report.missingAfter,['nonexistent_tool'])
+ assert.equal(report.needsReview,true)
+ assert.equal(db.snapshot().active.length,1)
+})
+test('impact refuses to combine snapshots interrupted by a pin change',t=>{
+ const db=registry(temp(t))
+ const changed={snapshot:db.snapshot,bundle:id=>{
+   db.install('quirk-local')
+   return db.bundle(id)
+ }}
+ assert.throws(()=>impact(changed,['quirk-line-lock@0.2.0']),/Profile changed/)
 })

@@ -1,6 +1,7 @@
 // Immutable releases + installation pins in an atomic local state file.
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,rmSync,openSync,closeSync} from 'node:fs'
 import {join} from 'node:path'
+import {bind,acknowledge,reconcile,queue,simulate} from './possibilities.mjs'
 import {fileURLToPath} from 'node:url'
 import {assert,name,version,compare,inspect,run,schema} from './sdk.mjs'
 
@@ -50,8 +51,9 @@ export function registry(home=join(root,'.quirk'),catalog=read(join(root,'regist
     const fd=openSync(lock,'wx')
     const tmp=join(home,'state.'+process.pid+'.tmp')
     try{
-      const s=load(), event=fn(s,resolve(s))
-      resolve(s)
+      const s=load(), prior=resolve(s), event=fn(s,prior)
+      const next=resolve(s)
+      reconcile(s,prior.active,next.active,event)
       const receipt={...event,at:new Date().toISOString()}
       s.log.push(receipt)
       const data=JSON.stringify(s)
@@ -152,5 +154,15 @@ export function registry(home=join(root,'.quirk'),catalog=read(join(root,'regist
     }
     return {active,skills,tools,readSkill,definitions,call,catalogRows,pins:s.active}
   }
-  return {list,install,ingest,snapshot,log:()=>load().log,bundle:id=>choose(resolve(load()).all,id)}
+  return {list,install,ingest,snapshot,
+    previewPossibilities:(candidate,pins)=>{
+      const s=load()
+      assert(JSON.stringify(s.active)===JSON.stringify(pins),'Profile changed. Retry the preview.')
+      if(s.possibilities)return simulate(s,resolve(s).active,candidate)
+    },
+    bindPossibilities:(registry,owner,project)=>change(s=>bind(s,registry,owner,project)),
+    possibilities:()=>{const s=load();return queue(s,resolve(s).active)},
+    acknowledge:id=>change((s,{active})=>{queue(s,active);return acknowledge(s,id)}),
+    syncPossibilities:()=>change(s=>{assert(s.possibilities,'Bind a registry first');return {action:'sync-possibilities'}}),
+    log:()=>load().log,bundle:id=>choose(resolve(load()).all,id)}
 }

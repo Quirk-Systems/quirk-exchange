@@ -280,6 +280,8 @@ function display(p,version){
   };
   container.replaceChildren(command('node quirk.mjs install '+p.name+'@'+choose.value,true));
   install.append(top,el('p',$('runner').value==='quirk'?'Run in a terminal using the installed CLI.':'Run in a terminal from the folder containing quirk.mjs.'),container);
+  const preview=section(body,'Preview a change','Compare the selected version with your local profile. Check tool changes, earlier examples and possible reviews before installing.');
+  preview.append(command('node quirk.mjs impact '+p.name+'@'+choose.value));
   if(p.bundle&&typeof p.bundle==='object'){
    const exchange=section(body,'Download version '+p.version);
    exchange.append(button('↓ Download '+p.name+'.quirk.json',()=>{

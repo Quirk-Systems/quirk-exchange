@@ -1,6 +1,6 @@
 {
   "name": "quirk-exchange",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "description": "Local registry, creator SDK and portable capability exchange for Quirk",
   "license": "MIT",
   "type": "module",
@@ -9,10 +9,12 @@
   },
   "exports": {
     "./sdk": "./sdk.mjs",
-    "./registry": "./registry.mjs"
+    "./registry": "./registry.mjs",
+    "./impact": "./impact.mjs",
+    "./rediscovery": "./rediscovery.mjs"
   },
   "scripts": {
-    "test": "node --test test.mjs ui.test.mjs unify.test.mjs",
+    "test": "node --test test.mjs ui.test.mjs possibilities.test.mjs protected.test.mjs rediscovery.test.mjs unify.test.mjs",
     "start": "node quirk.mjs api",
     "demo": "node demo.mjs"
   },
@@ -22,6 +24,7 @@
   "files": [
     "bin.mjs",
     "quirk.mjs",
+    "impact.mjs",
     "core.mjs",
     "registry.mjs",
     "registry.json",
@@ -34,12 +37,6 @@
     "browser_test.py",
     "Exchange.html",
     "template.html",
-    "examples/grant.json",
-    "examples/output.json",
-    "licenses/Code-review.md",
-    "licenses/LICENSE",
-    "licenses/NOTICE",
-    "licenses/SOURCE.md",
     "CONTRIBUTING.md",
     "LICENSE",
     "README.md",
@@ -48,6 +45,20 @@
     "VERIFICATION.md",
     "onboarding.py",
     "ui.test.mjs",
+    "rediscovery.mjs",
+    "possibilities.mjs",
+    "possibilities.test.mjs",
+    "POSSIBILITIES.md",
+    "protected.mjs",
+    "protected.test.mjs",
+    "rediscovery.test.mjs",
+    "examples/grant.json",
+    "examples/output.json",
+    "examples/possibilities.json",
+    "licenses/Code-review.md",
+    "licenses/LICENSE",
+    "licenses/NOTICE",
+    "licenses/SOURCE.md",
     "UNIFY.md",
     "unify.test.mjs"
   ],
