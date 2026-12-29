@@ -1,6 +1,6 @@
 {
   "name": "quirk-exchange",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Local registry, creator SDK and portable capability exchange for Quirk",
   "license": "MIT",
   "type": "module",
@@ -12,7 +12,7 @@
     "./registry": "./registry.mjs"
   },
   "scripts": {
-    "test": "node --test test.mjs ui.test.mjs",
+    "test": "node --test test.mjs ui.test.mjs unify.test.mjs",
     "start": "node quirk.mjs api",
     "demo": "node demo.mjs"
   },
@@ -34,8 +34,12 @@
     "browser_test.py",
     "Exchange.html",
     "template.html",
-    "examples/*.json",
-    "licenses/*",
+    "examples/grant.json",
+    "examples/output.json",
+    "licenses/Code-review.md",
+    "licenses/LICENSE",
+    "licenses/NOTICE",
+    "licenses/SOURCE.md",
     "CONTRIBUTING.md",
     "LICENSE",
     "README.md",
@@ -43,7 +47,9 @@
     "SECURITY.md",
     "VERIFICATION.md",
     "onboarding.py",
-    "ui.test.mjs"
+    "ui.test.mjs",
+    "UNIFY.md",
+    "unify.test.mjs"
   ],
   "mcpName": "io.github.Quirk-Systems/quirk-exchange",
   "repository": {

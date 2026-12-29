@@ -2,6 +2,15 @@
 
 Find a creative or evidence-checking workflow, try it offline, then share a version someone else can inspect and run. One registry supplies the command line, a JavaScript SDK, Codex plugin snapshots, HTTP API and MCP.
 
+## Unify a handoff
+
+Use [Quirk Unify](UNIFY.md) when a result moves between systems. Check the source and the receiving copy against the same revision and two observed controls. The local command returns a repeatable receipt and leaves the decision with the owner.
+
+    quirk install quirk-unify@0.2.0
+    quirk unify --example
+
+This command requires local Exchange 0.3.0 or later. Public catalog versions are tracked separately. Keep private material on your own machine.
+
 ## Public catalog and hosted MCP
 
 [Browse Quirk Exchange](https://quirk-exchange.vercel.app/) or connect a Streamable HTTP MCP client to `https://quirk-exchange.vercel.app/mcp`. No sign-in is required. Use quirk_search for public keywords, quirk_read_skill for a published skill name and quirk_example for an exact tool ID. The remote service reads a fixed snapshot. It has no private profiles, credentials, user uploads or delegated actions. Use the local CLI for your own material. [Privacy](https://quirk-exchange.vercel.app/privacy) · [Help](https://quirk-exchange.vercel.app/support) · [Terms](https://quirk-exchange.vercel.app/terms)
@@ -18,14 +27,14 @@ Restart the client after installation. Ask it to find a Quirk package for editin
 
 For a public npm release, first check the version and publisher, then install the exact version. If the version is unavailable, use the reviewed archive or source procedure below.
 
-    npm view quirk-exchange@0.2.1 version maintainers dist.integrity
-    npm install -g --ignore-scripts quirk-exchange@0.2.1
+    npm view quirk-exchange@0.3.0 version maintainers dist.integrity
+    npm install -g --ignore-scripts quirk-exchange@0.3.0
     quirk search writing
 
 
-Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable directory containing the reviewed `quirk-exchange-0.2.1.tgz`. If you have the extracted source instead, run `npm pack --offline --ignore-scripts` from its root to create that archive. Confirm the archive came from a source you trust. Install with your normal user account and an npm global directory on your PATH. Check for an existing command named `quirk` before installing.
+Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable directory containing the reviewed `quirk-exchange-0.3.0.tgz`. If you have the extracted source instead, run `npm pack --offline --ignore-scripts` from its root to create that archive. Confirm the archive came from a source you trust. Install with your normal user account and an npm global directory on your PATH. Check for an existing command named `quirk` before installing.
 
-    npm install --global --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.2.1.tgz
+    npm install --global --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.3.0.tgz
     quirk search writing
     quirk install quirk-line-lock@0.1.0
     quirk run quirk_line_lock --example
@@ -62,6 +71,7 @@ The first run finds two protected lines at positions 2 and 3. Version 0.2.0 adds
 | Package | What you can do |
 |---|---|
 | quirk-line-lock | Find verbatim lines in sequence and prepare a revision handoff |
+| quirk-unify | Compare scoped records and their handoff tests without changing either system |
 | quirk-local | Compare grant snapshots or test output against supplied baselines |
 | quirk-handoff-check | Reconcile required and observed labels |
 | quirk-scope-diff | Show additions and removals in a set of commitments |

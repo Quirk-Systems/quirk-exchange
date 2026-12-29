@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync,readFileSync,copyFileSync} from 'node:fs'
+import {realpathSync,mkdirSync,writeFileSync,readFileSync,copyFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {create,assert,name,pack,inspect} from './sdk.mjs'
 import {root,read,registry} from './registry.mjs'
@@ -6,9 +6,15 @@ import {api,stdio,spec} from './server.mjs'
 const json=x=>JSON.stringify(x,null,2)+'\n'
 const save=(file,value)=>writeFileSync(file,typeof value==='string'?value:json(value),{flag:'wx'})
 const print=x=>console.log(typeof x==='string'?x:JSON.stringify(x,null,2))
-const usage=`Quirk Exchange   0.2.1   •   Node.js 22+
-  node quirk.mjs search [words]
+// npm may launch via a symlink. QUIRK_HOME can be set for either entry point.
+const entry=realpathSync(process.argv[1])
+const runner=entry===join(root,'bin.mjs')?'quirk':
+  entry===resolve('quirk.mjs')?'node quirk.mjs':
+  "node '"+entry.replaceAll("'",process.platform==='win32'?"''":"'\\''")+"'"
+const usage=`Quirk Exchange   0.3.0   •   Node.js 22+
+  ${runner} search [words]
   show NAME[@VERSION]   install NAME[@VERSION]   list   history
+  unify --example    unify INPUT.json    (requires quirk-unify)
   run TOOL --example    run TOOL INPUT.json     skill SKILL
   update NAME[@VERSION]   rollback NAME   remove NAME
   create NAME    validate FOLDER    pack FOLDER [OUT]
@@ -28,7 +34,7 @@ function plugin(dest){
   mkdirSync(join(path,'.codex-plugin'),{recursive:true})
   mkdirSync(join(path,'skills'))
   save(join(target,'.agents/plugins/marketplace.json'),{name:'quirk-community',interface:{displayName:'Quirk Exchange'},plugins:[{name:'quirk-exchange',source:{source:'local',path:'./plugins/quirk-exchange'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'}]})
-  const meta={name:'quirk-exchange',version:'0.2.1',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
+  const meta={name:'quirk-exchange',version:'0.3.0',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
   save(join(path,'plugin.json'),meta)
   save(join(path,'.codex-plugin/plugin.json'),meta)
   save(join(path,'.mcp.json'),{mcpServers:{'quirk-exchange':{cwd:'.',command:'node',args:['./server.mjs']}}})
@@ -57,6 +63,12 @@ try{
       assert(!b&&(!['remove','rollback'].includes(cmd)||!a.includes('@')),'Check selector')
       print(db.install(a,cmd));break
     case 'skill':print(db.snapshot().readSkill(a));break
+    case 'unify':{
+      assert(a&&!b&&!rest.length,'Expected one input file or --example')
+      const s=db.snapshot(),tool=s.tools.find(t=>t.name==='quirk_unify')
+      assert(tool&&tool.operation.kind==='core','Install quirk-unify first')
+      print(s.call(tool.name,a==='--example'?tool.example:read(a)));break
+    }
     case 'run':{
       const s=db.snapshot(),tool=s.tools.find(t=>t.name===a)
       if(b==='--example')assert(tool,'Install package first or supply JSON for discovery')
@@ -64,7 +76,7 @@ try{
     }
     case 'create':{
       const p=create(a);mkdirSync(p.name);save(join(p.name,'quirk.json'),p)
-      print('Edit '+p.name+'/quirk.json then run node quirk.mjs pack '+p.name);break
+      print('Edit '+p.name+'/quirk.json then run '+runner+' pack '+p.name);break
     }
     case 'validate':case 'pack':{
       const bundle=pack(read(join(a,'quirk.json')))
@@ -95,6 +107,6 @@ try{
     case 'api':api(db.snapshot(),process.env.QUIRK_TOKEN).listen(7381,'127.0.0.1',()=>console.log('Quirk API and MCP on http://127.0.0.1:7381'));break
     case 'mcp':stdio(db.snapshot());break
     case 'help':case '--help':case undefined:print(usage);break
-    default:throw Error('Unknown command. Run node quirk.mjs help')
+    default:throw Error('Unknown command. Run '+runner+' help')
   }
 }catch(e){console.error('Quirk:',e.message);process.exitCode=1}

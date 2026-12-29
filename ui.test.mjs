@@ -41,11 +41,11 @@ function exercise(mobile){
 }
 for(const mobile of [true,false])test('catalog behavior with mobile flag '+mobile,async()=>{
  const {get,download}=exercise(mobile)
- assert.equal(get('rows').children.length,21)
+ assert.equal(get('rows').children.length,22)
  get('status').value='reference';get('status').onchange()
  assert.equal(get('rows').children.length,12)
  get('status').value='available';get('status').onchange()
- assert.equal(get('rows').children.length,9)
+ assert.equal(get('rows').children.length,10)
  get('q').value='line lock';get('q').oninput()
  get('rows').children.find(x=>x.textContent.includes('quirk-line-lock')).click()
  assert.equal(get('catalog').classList.contains('viewing'),mobile)

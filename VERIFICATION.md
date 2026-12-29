@@ -1,6 +1,21 @@
-# Release checks for 0.2.1
+# Exchange 0.3.0 verification
 
-Local verification on December 29, 2026 used Node 24.24.0, npm 11.21.3, Python 3.12, mcp 1.29.0 and Codex CLI 0.172.0-alpha.2. Run the following from the extracted source.
+Run these checks in a clean checkout with Node 22 or later, npm, Python, Playwright, a compatible Chromium binary, the Python MCP client and the Codex CLI. Use disposable profiles. The local HTTP test requires loopback. Do not treat a skipped check as a pass.
+
+    npm test
+    npm run demo
+    python3 onboarding.py
+    python3 verify.py
+    python3 browser_test.py
+    node build-hosted.mjs
+    node --test hosted.test.mjs
+    git diff --exit-code -- hosted
+
+The last three commands require the repository. The local tests exercise evidence identity, revision changes, stale controls, same-pin replay, failure reporting, source ownership and authenticated HTTP. The npm regression seeds nine unwanted files in a disposable fixture. The onboarding check verifies every shipped path, then compares public and local exports. The temporary plugin calls Unify over stdio and Streamable HTTP. The hosted checks verify fixed examples and refusal of private execution. Check actual hosted availability separately.
+
+## Historical baseline · 0.2.1
+
+Local verification on December 29, 2026 used Node 24.24.0, npm 11.21.3, Python 3.12, mcp 1.29.0 and Codex CLI 0.172.0-alpha.2. The declared minimum is Node 22. This run did not test Node 22. Run the following from the extracted source.
 
 | Command | Observed result |
 |---|---|

@@ -12,12 +12,12 @@ def exercise(page, width, dest):
     page.goto(Path(__file__).with_name("Exchange.html").resolve().as_uri())
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
-    assert page.locator(".card").count() == 21
+    assert page.locator(".card").count() == 22
     fits()
     page.select_option("#status", "reference")
     assert page.locator(".card").count() == 12
     page.select_option("#status", "available")
-    assert page.locator(".card").count() == 9
+    assert page.locator(".card").count() == 10
     page.fill("#q", "line lock")
     page.locator(".card").filter(has_text="quirk-line-lock").first.click()
     assert page.locator("#current").inner_text() == "quirk-line-lock"

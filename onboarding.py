@@ -6,9 +6,14 @@ import subprocess
 import tempfile
 
 
-def run(*command, check=True, cwd, env):
-    proc = subprocess.run(command, cwd=cwd, env=env, text=True, capture_output=True)
-    if (proc.returncode == 0) != check:
+def run(*command, expected_error=None, cwd, env):
+    proc = subprocess.run(command, cwd=cwd, env=env, text=True, capture_output=True, check=False)
+    if expected_error is not None:
+        # Runtime warnings can precede the actual CLI diagnostic on stderr.
+        messages = [line for line in proc.stderr.splitlines() if line.startswith('Quirk:')]
+        if proc.returncode != 1 or messages != [f"Quirk: {expected_error}"]:
+            raise RuntimeError(f"Expected {expected_error}, got {proc.returncode}: {proc.stderr}")
+    elif proc.returncode != 0:
         raise RuntimeError(f"Unexpected result for {command[0]}: {proc.stderr}")
     return proc.stdout
 
@@ -25,29 +30,47 @@ with tempfile.TemporaryDirectory() as tmp:
 
     build = json.loads(npm('pack', '--json', '--pack-destination', tmp))[0]
     archive = base / build['filename']
-    assert all('.quirk/' not in f['path'] and not f['path'].endswith('.quirk.json')
-               for f in build['files'])
+    declared = json.loads((source / 'package.json').read_text())['files']
+    assert {f['path'] for f in build['files']} == {*declared, 'package.json'}
+    for item in build['files']:
+        path = Path(item['path'])
+        assert '.quirk' not in path.parts and path.name != 'private.html' and not (
+            path.name.endswith(('.quirk.json', '.tgz'))), f'Private artifact in npm package: {path}'
     people = [base / 'maker', base / 'recipient']
     for person in people:
         person.mkdir()
         npm('install', '--global', '--prefix', str(person), str(archive))
 
-    def cli(i, *args, success=True):
+    def cli(i, *args, expected_error=None):
         home = people[i]
-        return run(home / 'bin' / 'quirk', *args, check=success, cwd=home,
+        return run(home / 'bin' / 'quirk', *args, expected_error=expected_error, cwd=home,
                    env=dict(env, HOME=str(home)))
 
+    assert '  quirk search [words]' in cli(0, 'help').splitlines()
+    cli(0, 'unknown-command', expected_error='Unknown command. Run quirk help')
     assert 'quirk-line-lock' in cli(0, 'search', 'writing')
+    cli(0, 'unify', '--example', expected_error='Install quirk-unify first')
+    cli(0, 'install', 'quirk-unify@0.2.0')
+    result = json.loads(cli(0, 'unify', '--example'))
+    assert result == json.loads(cli(0, 'run', 'quirk_unify', '--example'))
+    assert result['status'] == 'consistent' and result['authority'] == 'none'
+    assert json.loads(cli(1, 'list')) == {}
+    cli(0, 'remove', 'quirk-unify')
+    assert json.loads(cli(0, 'list')) == {}
+    print("Unify pin, example, isolation and removal passed")
     cli(0, 'install', 'quirk-line-lock@0.1.0')
     assert json.loads(cli(0, 'run', 'quirk_line_lock', '--example'))['positions'] == [2, 3]
     cli(0, 'update', 'quirk-line-lock')
     cli(0, 'run', 'quirk_revision_card', '--example')
     cli(0, 'rollback', 'quirk-line-lock')
-    cli(0, 'run', 'quirk_revision_card', '--example', success=False)
+    assert json.loads(cli(0, 'list'))['quirk-line-lock']['version'] == '0.1.0'
+    cli(0, 'run', 'quirk_revision_card', '--example',
+        expected_error='Install package first or supply JSON for discovery')
     assert json.loads(cli(1, 'list')) == {}
     print("Two isolated offline npm installs, search, run, update and rollback passed")
 
-    cli(0, 'create', 'fresh-start')
+    created = cli(0, 'create', 'fresh-start')
+    assert created.strip().endswith('then run quirk pack fresh-start')
     package = people[0] / 'fresh-start.quirk.json'
     for version in ('0.1.0', '0.2.0'):
         editable = people[0] / 'fresh-start' / 'quirk.json'
@@ -60,7 +83,7 @@ with tempfile.TemporaryDirectory() as tmp:
             package.unlink()
         cli(0, 'pack', 'fresh-start')
         assert json.loads(cli(1, 'inspect', package))['sha256'] == digest
-        cli(1, 'import', package, '0' * 64, success=False)
+        cli(1, 'import', package, '0' * 64, expected_error='Expected digest differs')
         cli(1, 'import', package, digest)
         if version == '0.1.0':
             assert json.loads(cli(1, 'list')) == {}
@@ -72,7 +95,11 @@ with tempfile.TemporaryDirectory() as tmp:
         assert result == data['tools'][0]['expected']
     print("Creator to recipient transfer of two versions, wrong digest refusal and activation passed")
     cli(1, 'exchange', 'public.html')
-    assert (people[1] / 'public.html').read_bytes() == (source / 'Exchange.html').read_bytes()
+    public = (people[1] / 'public.html').read_bytes()
+    assert public == (source / 'Exchange.html').read_bytes() and b'fresh-start' not in public
+    cli(1, 'exchange', 'private.html', '--include-local')
+    private = (people[1] / 'private.html').read_bytes()
+    assert private != public and b'fresh-start' in private
     pins = cli(1, 'list')
     npm('uninstall', '--global', '--prefix', str(people[1]), 'quirk-exchange')
     assert not (people[1] / 'bin' / 'quirk').exists()

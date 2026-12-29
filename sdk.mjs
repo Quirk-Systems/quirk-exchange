@@ -58,7 +58,7 @@ export function validate(p){
     const o=t.operation
     if(o?.kind==='core'){
       record(o,'kind')
-      assert(p.name==='quirk-local'&&core.some(x=>x.name===t.name),'Unknown core tool')
+      assert(p.name===(t.name==='quirk_unify'?'quirk-unify':'quirk-local')&&core.some(x=>x.name===t.name),'Unknown core tool')
     }else{
       assert(!core.some(x=>x.name===t.name),'Reserved core tool')
       if(o?.kind==='template'){

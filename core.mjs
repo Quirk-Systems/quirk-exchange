@@ -7,7 +7,46 @@ const digest={type:'string',pattern:'^[a-f0-9]{64}$',maxLength:64}
 const date={type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$',format:'date-time'}
 const subject=obj({actor:label,action:label,resource:label,revision:label,scope:label,payload_sha256:digest})
 const identity=obj({case_id:label,revision:label})
+// Two evidence records and one observed handoff. Never follow a locator.
+const bounded={...label,pattern:'^(?!.*[\\x00-\\x1f\\x7f])\\S(?:.*\\S)?$'}
+const fingerprint={type:'string',pattern:'^(?:[a-f0-9]{64}|unknown)$',maxLength:64}
+const reading=obj({owner:bounded,project:bounded,subject:bounded,scope:bounded,
+  revision:bounded,reference:bounded,sha256:fingerprint})
+const outcome={type:'string',enum:['pass','fail','unobserved'],maxLength:10}
+const trial=obj({...reading.properties,positive:outcome,negative:outcome})
+const ordered=(s,x)=>s.required.map(k=>x[k])
+function reconcile({source:a,consumer:b,trial:t}){
+  const identity=['owner','project','subject','scope']
+  const different=[...identity,'revision','sha256'].filter(k=>a[k]!==b[k])
+  const missing=[]
+  for(const [name,row] of Object.entries({source:a,consumer:b,trial:t})){
+    for(const key of (name==='trial'?trial:reading).required)
+      if(['unknown','unobserved'].includes(row[key].toLowerCase()))missing.push(name+'.'+key)
+  }
+  const trace=[a.reference,b.reference,t.reference]
+  const distinct=new Set(trace).size===trace.length
+  let status
+  if(missing.some(k=>!k.startsWith('trial.')&&!k.endsWith('.reference')))status='incomplete'
+  else if(identity.some(k=>different.includes(k)))status='separate'
+  else if(different.includes('revision'))status='revision_changed'
+  else if(different.includes('sha256')&&a.sha256!=='unknown'&&b.sha256!=='unknown')status='content_conflict'
+  else if([...identity,'revision','sha256'].some(k=>t[k]!==a[k]&&
+    t[k]!=='unknown'&&a[k]!=='unknown'))status='stale_trial'
+  else if(t.positive==='fail'||t.negative==='fail')status='handoff_failed'
+  else if(missing.length||!distinct)status='incomplete'
+  else status='consistent'
+  // Fixed field order makes a repeat deterministic even if input keys were reordered.
+  const key=JSON.stringify(['quirk.unify/1',ordered(reading,a),ordered(reading,b),ordered(trial,t)])
+  return {status,different,missing,distinct_references:distinct,
+    receipt_id:createHash('sha256').update(key).digest('hex'),
+    references:trace,authority:'none',execution_verified:false}
+}
 const definitions={
+  quirk_unify:{
+    description:'Compare two scoped evidence records and reported handoff checks. No source lookup, approval or state change.',
+    inputSchema:obj({source:reading,consumer:reading,trial}),
+    run:reconcile
+  },
   quirk_check_grant:{
     description:'Compare a supplied grant snapshot with one operation. Never authorizes or executes.',
     inputSchema:obj({requested:subject,at:date,grant:obj({reference:label,subject,state:{type:'string',enum:['active','revoked']},valid_from:date,expires_at:date})}),
@@ -50,6 +89,6 @@ export function check(name,input){
   if(typeof name!=='string'||!Object.hasOwn(definitions,name)) throw Error('Unknown tool')
   const d=definitions[name]
   validate(d.inputSchema,input)
-  return {version,tool:name,...d.run(input),executable:false}
+  return {version:name==='quirk_unify'?'0.2.0':version,tool:name,...d.run(input),executable:false}
 }
 export const tools=Object.entries(definitions).map(([name,{description,inputSchema}])=>({name,description,inputSchema,annotations:{readOnlyHint:true,openWorldHint:false}}))

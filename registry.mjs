@@ -102,6 +102,9 @@ export function registry(home=join(root,'.quirk'),catalog=read(join(root,'regist
         const b=choose(all,id)
         after={version:b.manifest.version,sha256:b.sha256}
         if(before){
+          const prior=find(all,n+'@'+before.version).manifest
+          assert(prior.author===b.manifest.author&&prior.source===b.manifest.source,
+            'Owner or source changed. Use a separate profile for this release.')
           assert(compare(after.version,before.version)>0,'No newer version selected')
           history.push(before)
         }
