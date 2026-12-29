@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>Quirk Exchange</title>
+<style>
+:root{--paper:#f4f4ef;--ink:#172521;--muted:#51625b;--line:#d6dbd4;--accent:#d3fa79;--deep:#133f35;--green:#15614d;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:24px}
+body{font:16px/1.5 var(--sans);color:var(--ink);background:var(--paper);margin:0}
+::selection{background:#a9e7c2;color:#112d27}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{background:none;border:0;border-radius:8px;padding:10px 14px;line-height:1.3;font-size:14px;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #147bcf;outline-offset:2px}
+button:disabled{cursor:default;opacity:.6}
+h1,h2,h3,p{margin:0}
+a{color:var(--green);text-underline-offset:.2em}
+svg{flex-shrink:0;display:block}
+code,kbd{font-family:var(--mono);font-size:.925em;overflow-wrap:anywhere}
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+.skip:focus{position:absolute;top:8px;left:8px;background:white;z-index:9;padding:8px}
+.frame{width:min(1256px,92%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+nav,.brand,.brandmark,.navtabs,.search,.tools,.rowtop,.command,.labels,.guide,.status,.sectiontitle,.footer{display:flex;align-items:center}
+nav{height:76px;justify-content:space-between;gap:18px}
+.brand{gap:10px;font-size:20px;letter-spacing:-.75px}
+.brandmark{width:38px;height:38px;background:var(--accent);border-radius:11px;justify-content:center}
+.brand b{font-weight:800}
+.brand span{font-weight:400}
+.navtabs{gap:4px}
+.navtabs button{padding:10px 18px}
+.navtabs button[aria-pressed="true"]{background:var(--ink);color:white}
+.navtabs button:hover:not([aria-pressed="true"]),.ghost:hover{background:#e9ede7}
+.local{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.local:before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid var(--green)}
+main{padding:38px 0 20px}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:26px}
+h1{font-size:clamp(35px,4vw,54px);font-weight:650;line-height:1.07;letter-spacing:-.055em}
+.hero p{margin-top:10px;color:var(--muted);font-size:16px}
+.tools{gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.search{position:relative;flex:1 1 320px}
+.search svg{position:absolute;left:17px;color:var(--muted);pointer-events:none}
+.search input,select,.field{width:100%;border:1px solid #bdc7be;border-radius:10px;background:white;height:50px;padding:0 14px;font-size:15px}
+.search input{padding:0 49px 0 49px}
+.search kbd{position:absolute;right:14px;border:1px solid var(--line);background:#f7f7f4;padding:1px 7px;border-radius:5px;color:var(--muted);pointer-events:none}
+.search input:not(:placeholder-shown)+kbd{display:none}
+select{width:auto;max-width:240px;color:var(--ink);padding-right:24px}
+.catalog{display:grid;grid-template-columns:minmax(340px, .84fr) minmax(410px,1.38fr);gap:24px;align-items:start}
+.sectiontitle{justify-content:space-between;gap:10px;margin-bottom:12px}
+.eyebrow{font:600 12px/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.count{font-size:13px;color:var(--muted)}
+.summary{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.status{font-size:12px;gap:7px;white-space:nowrap;font-weight:600;letter-spacing:.005em;color:var(--muted)}
+.status:before{content:"";width:7px;height:7px;border-radius:100%;background:#858e88}
+.status.available{color:var(--green)}
+.status.available:before{background:#29956a}
+.rows{display:grid;gap:10px;overflow:auto;max-height:min(76vh,935px);padding:5px;margin:-5px;scrollbar-width:thin}
+.card{width:100%;min-width:0;padding:18px;border-radius:12px;background:white;border:1px solid var(--line);text-align:left;font-weight:400;display:grid;gap:10px}
+.card:hover{border-color:#99ada0}
+.card[aria-pressed="true"]{border-color:var(--deep);box-shadow:inset 0 0 0 1px var(--deep);background:#fafff3}
+.rowtop{gap:8px;justify-content:space-between;font-size:13px;color:var(--muted)}
+.card b{font-size:18px;display:block;letter-spacing:-.022em;overflow-wrap:anywhere;line-height:1.25}
+.card .preview{font-size:14px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.rowtop span:last-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;min-width:0;overflow:hidden}
+.lead{background:var(--deep);color:white;padding:28px;position:relative;isolation:isolate}
+.lead .status{color:#e4eee9}
+.lead .status.available{color:var(--accent)}
+.lead .status.available:before{background:var(--accent)}
+.lead .status:before{background:#c5d4cf}
+.lead h2{font-size:clamp(24px,2.7vw,36px);font-weight:650;letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere;margin:12px 0 9px}
+.lead p{font-size:15px;line-height:1.6;color:#e5efe9;max-width:68ch;overflow-wrap:anywhere}
+.lead svg{position:absolute;right:-8px;top:-16px;z-index:-1;opacity:.1;max-width:45%}
+.labels{flex-wrap:wrap;gap:7px;margin-top:18px}
+.tag{font-size:12px;line-height:1.4;padding:4px 9px;border:1px solid #ffffff55;border-radius:6px;color:#f6fff9;overflow-wrap:anywhere}
+.content{padding:24px 28px}
+.content h3{font-size:18px;letter-spacing:-.025em;line-height:1.4;margin:0 0 5px}
+.content p{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.section+.section{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+.sectiontitle select{font:13px var(--mono);height:38px;max-width:48%;padding-right:10px}
+.sectiontitle h3{margin:0}
+.command{justify-content:space-between;gap:12px;background:#eff2eb;border-radius:9px;padding:9px 9px 9px 14px;margin-top:10px;min-width:0}
+.command code{font-size:13px;line-height:1.55;min-width:0;user-select:all;white-space:pre-wrap;word-break:break-word}
+.copy{border:1px solid #ccdad0;background:white;flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:13px;justify-content:center;padding:9px 12px;min-height:38px}
+.copy:hover{background:#e1f7d2;border-color:#99ada0}
+.copy.good{color:var(--green);background:#e1f7d2}
+.command.primary{background:var(--ink);color:#fff}
+.primary .copy{background:var(--accent);color:var(--ink);border-color:transparent}
+.primary .copy:hover{background:#e7ffaf}
+.download{background:var(--deep);color:white;padding:12px 14px;margin-bottom:5px;overflow-wrap:anywhere;max-width:100%}.download:hover{background:#23604e}
+.note{padding:16px;background:#f2f4ec;border-radius:8px}
+details summary{cursor:pointer;font-size:15px;font-weight:600;line-height:1.6;padding:5px 0}
+details[open] summary{margin-bottom:8px}
+.meta{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:10px 16px;margin:0;font-size:14px}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0;overflow-wrap:anywhere}
+.empty{border:1px dashed #bfc6bc;border-radius:10px;padding:30px 18px;text-align:center}
+.empty button{margin-top:10px;border:1px solid var(--line);background:white}
+.back{display:none}
+.creation{display:grid;gap:22px;grid-template-columns: .75fr 1.25fr;align-items:start}
+.creation label{font-size:14px;font-weight:600}
+.field{margin:8px 0}
+.creation .field[aria-invalid=true]{border-color:#a53e22}
+#namehint.warn{color:#a53e22}
+.steps{padding-left:0;list-style:none;counter-reset:step;margin:0}
+.steps li{padding:0 0 22px 44px;position:relative;counter-increment:step}
+.steps li:last-child{padding-bottom:0}
+.steps li:before{content:counter(step);position:absolute;left:0;top:1px;background:#def5cb;width:28px;height:28px;text-align:center;padding-top:2px;border-radius:100%;font-weight:650;color:#174436;font-size:15px}
+.footer{justify-content:space-between;gap:20px;padding:24px 0;margin-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.footer .ghost{white-space:nowrap}
+#notice{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:95%;background:var(--ink);color:white;padding:12px 18px;border-radius:10px;font-size:14px;z-index:30}
+#notice:empty{display:none}
+@media(max-width:990px){
+.catalog{grid-template-columns:minmax(285px, .75fr) minmax(380px,1.12fr);gap:16px}
+.card{padding:14px}
+.lead,.content{padding:22px}
+.summary{flex-direction:column;gap:4px;align-items:start}
+.creation{grid-template-columns:.85fr 1.15fr}
+}
+@media(max-width:790px){
+.catalog,.creation{display:block}
+.local{display:none}
+main{padding-top:26px}
+.hero{margin-bottom:18px;display:block}
+.hero p{font-size:15px}
+.summary{flex-direction:row;margin-top:14px;gap:15px}
+.search{flex:1 1 100%}
+.tools{gap:8px;margin-bottom:20px}
+.tools select{flex:1 1 40%;max-width:none;min-width:0;height:46px}
+.catalog.viewing .listing,.catalog:not(.viewing) #detail,.viewing~.tools,.browsing-detail .tools,.browsing-detail .hero{display:none}
+.rows{max-height:none;overflow:visible}
+.back{display:inline-block;background:transparent;color:var(--deep);padding:12px 4px;margin:-12px 0 8px}
+#detail{margin-top:0}
+.panel{border-radius:12px}
+.creation .panel+.panel{margin-top:16px}
+.search kbd{display:none}
+.command .copy{min-height:42px}
+}
+@media(max-width:540px){
+nav{height:66px;gap:6px}
+.navtabs button{padding:11px 10px;font-size:13px}
+.brand{font-size:18px;gap:7px}
+.brandmark{width:34px;height:34px;border-radius:10px}
+.brand span{display:none}
+.hero h1{font-size:36px}
+.search input,.field,select{font-size:16px}
+.tools select{font-size:14px;padding-left:10px}
+.lead,.content{padding:18px}
+.command{gap:6px;padding-left:10px}
+.command .copy svg{display:none}
+.command .copy{padding:8px 10px}
+.command code{font-size:12.5px}
+.footer{align-items:flex-start;flex-direction:column;gap:6px}
+.footer .ghost{padding-left:0}
+.meta{grid-template-columns:1fr;gap:2px}.meta dd+dt{margin-top:8px}.steps li{padding-left:34px}
+.steps li:before{font-size:14px;width:24px;height:24px}
+.steps .command{margin-left:-34px}
+}
+@media(forced-colors:active){.card[aria-pressed=true],button[aria-pressed=true]{outline:2px solid Highlight}}
+</style>
+<a href="#main" class="skip">Skip to content</a>
+<header>
+<nav class="frame" aria-label="Exchange">
+<div class="brand"><div class="brandmark"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><path d="M26 15a11 11 0 1 1-11-11h11z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M15 15 28 28" stroke="currentColor" stroke-width="5"/></svg></div><div><b>Quirk</b> <span>Exchange</span></div></div>
+<div class="navtabs"><button id="discover" aria-pressed="true">Discover</button><button id="create" aria-pressed="false">Create</button></div>
+<span class="local">Offline catalog</span>
+</nav>
+</header>
+<main id="main" class="frame" tabindex="-1">
+<section id="browse" aria-labelledby="title">
+<div class="hero"><div><h1 id="title">Quirk Exchange</h1><p>Find a capability. Copy its command. Run it locally.</p></div>
+<div class="summary" id="totals"></div></div>
+<div class="tools">
+<label class="search"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="q" type="search" aria-label="Search packages, tools and skills" placeholder="Search packages, tools and skills" autocomplete="off"><kbd aria-hidden="true">/</kbd>
+</label>
+<select id="category" aria-label="Filter by category"><option value="">All categories</option></select>
+<select id="status" aria-label="Filter by availability"><option value="">All entries</option><option value="available">Installable</option><option value="reference">Reference only</option></select>
+</div>
+<div id="catalog" class="catalog">
+<section class="listing" aria-label="Catalog results">
+<div class="sectiontitle"><h2 class="eyebrow">Catalog</h2><span class="count" id="count" role="status"></span></div>
+<div id="rows" class="rows"></div>
+</section>
+<section id="detail" aria-label="Package details"><button class="back" id="back">← All results</button><article class="panel" id="panel"></article></section>
+</div>
+</section>
+<section id="creator" hidden aria-labelledby="createTitle">
+<div class="hero"><div><h1 id="createTitle">Create a capability</h1><p>Start with one useful operation. Package it for someone else to try.</p></div></div>
+<div class="creation">
+<section class="panel">
+<div class="lead"><span class="status available">Creator tools</span><h2>Choose a name</h2><p>Preview each command before running it in the folder containing quirk.mjs.</p></div>
+<div class="content"><label for="name">Package name</label>
+<input id="name" class="field" value="my-first-tool" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="namehint">
+<p id="namehint" aria-live="polite">Use 2–48 lowercase letters, digits or single internal hyphens. Start with a letter and avoid reserved names.</p></div>
+</section>
+<section id="instructions" class="panel content" aria-label="Creation steps"></section>
+</div>
+</section>
+<footer class="footer"><p>Local snapshot. Commands run in your terminal. This page makes no network requests.</p><button class="ghost" id="toggle">Create a capability →</button></footer>
+</main>
+<div id="notice" role="status"></div>
+<noscript>Enable JavaScript to browse this offline catalog.</noscript>
+<template id="art"><svg aria-hidden="true" width="212" height="172" viewBox="0 0 212 172" fill="none" stroke="#d3fa79" stroke-width="1.5"><defs><path id="fold" d="M30 95 102 48 176 95 102 142z"/></defs><use href="#fold" y="-52"/><use href="#fold" y="-40"/><use href="#fold" y="-28"/><use href="#fold" y="-16"/><use href="#fold" y="-4"/><use href="#fold" y="8"/><use href="#fold" y="20"/></svg></template>
+<template id="copyicon"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="10" height="10" rx="2"/><path d="M3 12H2V2h10v1"/></svg></template>
+<script id="registry" type="application/json">__REGISTRY_JSON__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n};
+const arr=value=>Array.isArray(value)?value.filter(x=>typeof x==='string'):[];
+const available=p=>p.status==='available';
+const mobile=matchMedia('(max-width:790px)');
+const statusBadge=(p,total)=>el('span',(total!=null?total+' ':'')+(available(p)?'Installable':'Reference only'),'status'+(available(p)?' available':''));
+const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b};
+const safeName=s=>typeof s==='string'&&s.length>=2&&s.length<=48&&/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(s)&&!/^(con|prn|aux|nul|com[0-9]|lpt[0-9]|constructor|prototype)$/.test(s);
+const safeToken=s=>typeof s==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(s);
+let selected=null, activeButton, noticeTimer;
+const say=msg=>{clearTimeout(noticeTimer);$('notice').textContent=msg;noticeTimer=setTimeout(()=>$('notice').textContent='',2400)};
+function command(text,primary=false){
+ const wrap=el('div',null,'command'+(primary?' primary':''));
+ const code=el('code',text);
+ const copy=button('',async()=>{
+  try{
+   await navigator.clipboard.writeText(text);
+  }catch{
+   const sel=getSelection();sel.removeAllRanges();const range=document.createRange();
+   range.selectNodeContents(code);sel.addRange(range);
+   try{if(!document.execCommand('copy'))throw Error();sel.removeAllRanges()}catch{say('Command selected. Copy it with your device’s copy action.');return}
+  }
+  clearTimeout(copy.timer);copy.textContent='Copied';copy.classList.add('good');say('Command copied');
+  copy.timer=setTimeout(()=>{copy.classList.remove('good');reset()},1700)
+ },'copy');
+ const reset=()=>copy.replaceChildren($('copyicon').content.cloneNode(true),'Copy');reset();
+ copy.setAttribute('aria-label','Copy '+text);
+ wrap.append(code,copy);return wrap
+}
+function section(parent,title,desc){
+ const node=el('section',null,'section');parent.append(node);
+ if(title)node.append(el('h3',title));if(desc)node.append(el('p',desc));return node
+}
+function display(p){
+ $('detail').hidden=!p;
+ const panel=$('panel');panel.replaceChildren();if(!p)return;
+ const lead=el('div',null,'lead'), h=el('h2',p.name);h.id='current';h.tabIndex=-1;
+ const tags=el('div',null,'labels');
+ for(const text of [p.category,p.version&&'v'+p.version,p.author].filter(Boolean))tags.append(el('span',text,'tag'));
+ lead.append($('art').content.cloneNode(true),statusBadge(p),h,el('p',p.description),tags);
+ const body=el('div',null,'content');panel.append(lead,body);
+ const versions=[...new Set([p.version,...arr(p.versions)].filter(safeToken))];
+ const canUse=available(p)&&safeToken(p.name)&&versions.length;
+ if(canUse){
+  const install=section(body), top=el('div',null,'sectiontitle');
+  top.append(el('h3','Install package'));
+  const choose=el('select');choose.setAttribute('aria-label','Version to install');
+  for(const ver of versions)choose.add(new Option('v'+ver,ver));
+  if(versions.length>1)top.append(choose);
+  const container=el('div');
+  choose.onchange=()=>container.replaceChildren(command('node quirk.mjs install '+p.name+'@'+choose.value,true));choose.onchange();
+  install.append(top,el('p','Run in a terminal from the folder containing quirk.mjs.'),container);
+  if(p.bundle&&typeof p.bundle==='object'){
+   const exchange=section(body,'Download version '+p.version);
+   exchange.append(button('↓ Download '+p.name+'.quirk.json',()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(p.bundle,null,2)+'\n'],{type:'application/json'}));
+    const link=el('a');link.href=url;link.download=p.name+'.quirk.json';
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)
+   },'download'));
+   const instructions=el('details');
+   instructions.append(el('summary','Bring this file into another registry'),el('p','Place the file beside quirk.mjs. Inspect it before importing, then install version '+p.version+'.'));
+   for(const verb of ['inspect','import'])instructions.append(command('node quirk.mjs '+verb+' '+p.name+'.quirk.json'));
+   exchange.append(instructions)
+  }
+  const tools=arr(p.tools).filter(safeToken), skills=arr(p.skills).filter(safeToken);
+  if(tools.length){
+   const test=section(body,'Try an example');
+   for(const t of tools)test.append(command('node quirk.mjs run '+t+' --example'))
+  }
+  if(skills.length){
+   const read=section(body,'Read a skill');
+   for(const s of skills)read.append(command('node quirk.mjs skill '+s))
+  }
+  const manage=el('details',null,'section');
+  manage.append(el('summary','Inspect, update or roll back'),el('p','Review the package before updating. Rollback needs a previous installed version.'));
+  for(const verb of ['show','update','rollback'])manage.append(command('node quirk.mjs '+verb+' '+p.name));
+  body.append(manage)
+ }else{
+  const info=section(body,available(p)?'Review package metadata':'Discovery only',available(p)?'The name or version cannot be safely copied into a command.':'This record describes existing work. The catalog has no installable package for this entry.');
+  info.classList.add('note')
+ }
+ const meta=section(body,'Package details'), list=el('dl',null,'meta');
+ for(const [key,value] of [['Source',p.source],['License',p.license],['Installed at export',p.installed],['Manifest SHA-256',p.sha256],['Keywords',arr(p.keywords).join(', ')],['Tools',arr(p.tools).join(', ')],['Skills',arr(p.skills).join(', ')]]){
+  if(value)list.append(el('dt',key),el('dd',value))
+ }
+ if(list.children.length)meta.append(list);else meta.remove()
+}
+function showDetail(on){
+ $('catalog').classList.toggle('viewing',on);$('browse').classList.toggle('browsing-detail',on)
+}
+function goBack(){showDetail(false);(activeButton||$('q')).focus()}
+function browse(){
+ $('creator').hidden=true;$('browse').hidden=false;
+ $('discover').setAttribute('aria-pressed','true');$('create').setAttribute('aria-pressed','false');
+ $('toggle').textContent='Create a capability →';showDetail(false);window.scrollTo(0,0)
+}
+function creator(){
+ $('creator').hidden=false;$('browse').hidden=true;
+ $('create').setAttribute('aria-pressed','true');$('discover').setAttribute('aria-pressed','false');
+ $('toggle').textContent='Discover packages →';preview();window.scrollTo(0,0);$('name').focus({preventScroll:true})
+}
+function preview(){
+ const name=$('name').value, valid=safeName(name), area=$('instructions');area.replaceChildren();
+ $('name').setAttribute('aria-invalid',String(!valid));$('namehint').classList.toggle('warn',!valid);
+ if(!valid){area.append(el('p','Choose a valid name to generate commands.'));return}
+ const list=el('ol',null,'steps');
+ for(const [title,text,cmd] of [
+  ['Create the folder','Pick a new name that is free in your current directory.','create '+name],
+  ['Define the behavior','Edit '+name+'/quirk.json. Explain what users supply and what they should expect. Include a small, non-sensitive example.'],
+  ['Package your work','Inspect the file for personal information and confirm you can share its contents.','pack '+name],
+  ['Inspect the package','Check the package details before importing.','inspect '+name+'.quirk.json'],
+  ['Import the package','Try the same file another person would receive.','import '+name+'.quirk.json'],
+  ['Install and test','Exercise the example and a failure case. Share the .quirk.json file with its usage instructions when ready.','install '+name]
+ ]){
+  const step=el('li');step.append(el('h3',title),el('p',text));
+  if(cmd)step.append(command('node quirk.mjs '+cmd));list.append(step)
+ }
+ area.append(list)
+}
+$('create').onclick=creator;$('discover').onclick=browse;$('name').oninput=preview;
+$('toggle').onclick=()=>$('creator').hidden?creator():browse();
+$('back').onclick=goBack;
+function boot(){
+ const raw=JSON.parse($('registry').textContent);
+ if(!Array.isArray(raw.packages))throw Error('Missing registry');
+ const packages=raw.packages.slice().sort((a,b)=>Number(available(b))-Number(available(a))||a.name.localeCompare(b.name));
+ const total=packages.filter(available).length;
+ $('totals').append(statusBadge({status:'available'},total),statusBadge({},packages.length-total));
+ const cat=$('category'), status=$('status'), q=$('q'),rows=$('rows');
+ for(const c of [...new Set(packages.map(p=>p.category).filter(Boolean))].sort())cat.add(new Option(c,c));
+ const clear=()=>{q.value=cat.value=status.value='';filter();q.focus()};
+ function filter(){
+  const terms=q.value.toLowerCase().trim().split(/\s+/);
+  const match=packages.filter(p=>{
+   if(cat.value&&cat.value!==p.category||status.value&&status.value!==p.status)return false;
+   const haystack=[p.name,p.author,p.category,p.description,p.version,...arr(p.keywords),...arr(p.skills),...arr(p.tools)].join(' ').toLowerCase();
+   return terms.every(t=>haystack.includes(t))
+  });
+  $('count').textContent=match.length+' of '+packages.length;
+  rows.replaceChildren();showDetail(false);rows.scrollTop=0;
+  selected=match.includes(selected)?selected:match[0];activeButton=null;
+  if(!match.length){
+   const empty=el('div',null,'empty');
+   empty.append(el('p',packages.length?'No matching entries.':'This catalog is empty.'),button('Reset filters',clear));rows.append(empty)
+  }
+  for(const p of match){
+   const card=button('',()=>{
+    activeButton?.setAttribute('aria-pressed','false');card.setAttribute('aria-pressed','true');
+    activeButton=card;selected=p;display(p);
+    if(mobile.matches){showDetail(true);window.scrollTo(0,0);$('current').focus({preventScroll:true})}
+    else{$('current').focus()}
+   },'card');
+   const top=el('span',null,'rowtop');top.append(statusBadge(p),el('span',p.category||''));
+   card.setAttribute('aria-controls','panel');card.setAttribute('aria-pressed',String(p===selected));
+   if(p===selected)activeButton=card;
+   card.append(top,el('b',p.name),el('span',p.description,'preview'));rows.append(card)
+  }
+  display(selected)
+ }
+ rows.onkeydown=e=>{
+  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+  const card=e.target.closest('.card');if(!card)return;
+  e.preventDefault();
+  const dest=e.key==='Home'?rows.firstElementChild:e.key==='End'?rows.lastElementChild:e.key==='ArrowDown'?card.nextElementSibling:card.previousElementSibling;
+  dest?.focus()
+ };
+ q.oninput=cat.onchange=status.onchange=filter;
+ document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='Escape'){
+   if(!$('creator').hidden){browse();$('discover').focus()}
+   else if(mobile.matches&&$('catalog').classList.contains('viewing')||$('detail').contains(document.activeElement))goBack();
+   else if(document.activeElement===q)clear()
+  }
+  if(e.key==='/'&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){
+   e.preventDefault();browse();q.focus()
+  }
+ });
+ mobile.addEventListener('change',()=>showDetail(false));
+ filter()
+}
+try{boot()}catch{
+ $('rows').replaceChildren(el('p','The registry could not be loaded. Open a complete Exchange export.','note'));
+ $('detail').hidden=true;
+}
+</script>
+</html>

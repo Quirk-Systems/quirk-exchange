@@ -1,0 +1,8 @@
+.quirk/
+node_modules/
+__pycache__/
+.env*
+*.quirk.json
+market/
+workshop/
+candidate/

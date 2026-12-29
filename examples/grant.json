@@ -1,0 +1,25 @@
+{
+  "requested": {
+    "actor": "editor",
+    "action": "publish",
+    "resource": "issue-17",
+    "revision": "r4",
+    "scope": "public",
+    "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "at": "2026-01-01T12:00:00Z",
+  "grant": {
+    "subject": {
+      "actor": "editor",
+      "action": "publish",
+      "resource": "issue-17",
+      "revision": "r4",
+      "scope": "preview",
+      "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "reference": "example-only",
+    "state": "active",
+    "valid_from": "2026-01-01T00:00:00Z",
+    "expires_at": "2026-01-02T00:00:00Z"
+  }
+}
