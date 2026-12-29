@@ -1,0 +1,84 @@
+name: Publish the verified Quirk Exchange 0.3.1 GitHub release
+'on':
+  push:
+    branches: [release/0.3.1]
+    paths: [.github/workflows/release-0.3.1.yml]
+permissions: {}
+concurrency:
+  group: quirk-exchange-0.3.1
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'Quirk-Systems/quirk-exchange' && github.ref == 'refs/heads/release/0.3.1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      TARGET: b4a4572beae8772f9fcbb9b4be5dd2b606a6ff32
+      TREE: 8481ef115b792b0d9974b74d102bdef43f8098cb
+      HEAD_PIN: 8a093e1a50761b4af7fcf2086c731eea80f82a65
+      TZ: UTC
+    steps:
+      - name: Check out only the merged release commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: b4a4572beae8772f9fcbb9b4be5dd2b606a6ff32
+          persist-credentials: false
+      - name: Reproduce both fixed public archives without npm scripts or network
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TREE"
+          dest="$RUNNER_TEMP/verified"
+          mkdir "$dest"
+          git archive --format=zip --mtime=2026-12-29T00:00:00Z --prefix=quirk-exchange-0.3.1/ "$TREE" > "$dest/quirk-exchange-0.3.1-source.zip"
+          cd "$dest"
+          unzip -q quirk-exchange-0.3.1-source.zip
+          (cd quirk-exchange-0.3.1 && npm pack --offline --ignore-scripts --pack-destination .. --json > ../pack.json)
+          cat > SHA256SUMS <<'SUMS'
+          94d3a3b678182a62d9de6eb282c59b5525111f3eef4280d95119bd7401d450fe  quirk-exchange-0.3.1-source.zip
+          0ec6dd9fd1260bf4868ea2deee2902fd8d0544e3f4213a83b1c3fcd1776b4d98  quirk-exchange-0.3.1.tgz
+          SUMS
+          cat > RELEASE.md <<'NOTES'
+          # Quirk Exchange 0.3.1
+
+          Creators get an immediate warning if a package name is already in the bundled catalog. The CLI rejects all ten package names and twelve reference names before writing a project folder. Existing packages and user profiles stay intact. The local distribution includes Quirk Unify. The hosted catalog and public marketplace retain their separate 0.2.1 interface.
+
+          ## Install locally
+
+          Verify the downloads with the supplied SHA256SUMS. From the directory with the tarball, use Node 22 or newer and npm.
+
+              npm install -g --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.3.1.tgz
+              quirk help
+              quirk list
+
+          Use a user-writable npm prefix. Run the CLI in an empty work folder to try a new project. For example, run `quirk create my-first-check`. An existing bundled name such as `quirk-line-lock` should produce a warning without creating a folder. The source ZIP includes Exchange.html for offline browsing, verification instructions and licensing. Preserve any local work before removing or changing your installation.
+
+          Tested from the archive on Node 22.22.2 and 24.24.0. See [the creator change](https://github.com/Quirk-Systems/quirk-exchange/pull/5) for reviewed files and scope.
+          NOTES
+          echo '33933cf53dfb202317307c20f0147d140a94d463b481f9c85bc84600b1a432e2  SHA256SUMS' | sha256sum -c -
+          echo 'd4837a2b5697225323fc6c2d8fa41bc7833f2fbd2c77a6b2bb692639ac0ed804  RELEASE.md' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+      - name: Publish the exact assets to the verified merge and check them again
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/verified"
+          repo=Quirk-Systems/quirk-exchange
+          test "$(gh api "repos/$repo/pulls/5" --jq 'select(.merged and .base.ref=="main") | .merge_commit_sha')" = "$TARGET"
+          test "$(gh api "repos/$repo/pulls/5" --jq '.head.sha')" = "$HEAD_PIN"
+          test "$(gh api "repos/$repo/commits/$TARGET" --jq '.commit.tree.sha')" = "$TREE"
+          existing=$(gh api "repos/$repo/git/matching-refs/tags/v0.3.1" --jq 'map(select(.ref=="refs/tags/v0.3.1")) | length')
+          test "$existing" = 0
+          sha256sum -c SHA256SUMS
+          gh release create v0.3.1 quirk-exchange-0.3.1.tgz quirk-exchange-0.3.1-source.zip SHA256SUMS --repo "$repo" --target "$TARGET" --title 'Quirk Exchange 0.3.1' --notes-file RELEASE.md
+          test "$(gh api "repos/$repo/commits/v0.3.1" --jq '.sha')" = "$TARGET"
+          gh api "repos/$repo/releases/tags/v0.3.1" | jq -e --arg t "$TARGET" '.target_commitish==$t and .tag_name=="v0.3.1" and (.draft==false) and (.prerelease==false) and (.assets|length)==3'
+          gh release download v0.3.1 --repo "$repo" --dir received --pattern SHA256SUMS --pattern quirk-exchange-0.3.1.tgz --pattern quirk-exchange-0.3.1-source.zip
+          cmp SHA256SUMS received/SHA256SUMS
+          (cd received && sha256sum -c SHA256SUMS)
