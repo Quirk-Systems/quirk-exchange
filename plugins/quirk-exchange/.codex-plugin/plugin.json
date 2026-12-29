@@ -69,7 +69,8 @@
           ]
         },
         "commerce": false,
-        "commerce_description": "The hosted catalog provides public lookups with no payments or sales."
+        "commerce_description": "The hosted catalog provides public lookups with no payments or sales.",
+        "demo_recording_url": "https://quirk-exchange.vercel.app/walkthrough.mp4"
       },
       "publication": {
         "release_notes": "Public catalog search, workflow instructions and worked examples. Local profiles stay separate."

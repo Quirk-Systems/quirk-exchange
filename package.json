@@ -45,7 +45,7 @@
     "onboarding.py",
     "ui.test.mjs"
   ],
-  "mcpName": "io.github.quirk-systems/quirk-exchange",
+  "mcpName": "io.github.Quirk-Systems/quirk-exchange",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Quirk-Systems/quirk-exchange.git"
