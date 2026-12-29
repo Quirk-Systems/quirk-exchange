@@ -54,11 +54,15 @@ async def verify():
             await exercise(streams)
         cli('codex','plugin','remove','quirk-exchange@quirk-community')
         cli('codex','plugin','marketplace','remove','quirk-community')
-        proc=subprocess.Popen(['node','quirk.mjs','api'],cwd=root,env=env,stdout=subprocess.PIPE,text=True)
+        proc=subprocess.Popen(['node','quirk.mjs','api','--ephemeral'],cwd=root,env=env,stdout=subprocess.PIPE,text=True)
         try:
-            assert '7381' in proc.stdout.readline()
+            prefix='Quirk API and MCP on http://127.0.0.1:'
+            line=proc.stdout.readline().strip()
+            assert line.startswith(prefix),line
+            port=int(line[len(prefix):])
+            assert 0<port<=65535
             async with httpx.AsyncClient(headers={'Authorization':'Bearer '+env['QUIRK_TOKEN']},trust_env=False) as http:
-                async with streamable_http_client('http://127.0.0.1:7381/mcp',http_client=http) as streams:
+                async with streamable_http_client(f'http://127.0.0.1:{port}/mcp',http_client=http) as streams:
                     await exercise(streams)
         finally:
             proc.terminate()

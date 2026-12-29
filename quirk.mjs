@@ -19,7 +19,7 @@ const usage=`Quirk Exchange   0.3.0   •   Node.js 22+
   update NAME[@VERSION]   rollback NAME   remove NAME
   create NAME    validate FOLDER    pack FOLDER [OUT]
   inspect FILE   import FILE [SHA256]   export NAME[@VERSION] [OUT]
-  exchange OUT.html [--include-local]   plugin NEW_FOLDER   spec   api   mcp
+  exchange OUT.html [--include-local]   plugin NEW_FOLDER   spec   api [--ephemeral]   mcp
 `
 const [cmd,a,b,...rest]=process.argv.slice(2)
 const home=process.env.QUIRK_HOME || join(root,'.quirk')
@@ -104,7 +104,13 @@ try{
     }
     case 'plugin':plugin(a);break
     case 'spec':print(spec(db.snapshot()));break
-    case 'api':api(db.snapshot(),process.env.QUIRK_TOKEN).listen(7381,'127.0.0.1',()=>console.log('Quirk API and MCP on http://127.0.0.1:7381'));break
+    case 'api':{
+      const server=api(db.snapshot(),process.env.QUIRK_TOKEN)
+      server.listen(a==='--ephemeral'?0:7381,'127.0.0.1',()=>{
+        console.log('Quirk API and MCP on http://127.0.0.1:'+server.address().port)
+      })
+      break
+    }
     case 'mcp':stdio(db.snapshot());break
     case 'help':case '--help':case undefined:print(usage);break
     default:throw Error('Unknown command. Run '+runner+' help')
