@@ -11,6 +11,10 @@ Use [Quirk Unify](UNIFY.md) when a result moves between systems. Check the sourc
 
 This command requires local Exchange 0.3.0 or later. Public catalog versions are tracked separately. Keep private material on your own machine.
 
+## Local candidate 0.4.0-rc.1
+
+This source includes the impact preview, private capability-triggered reviews and protected-position checks. Start with [the local walkthrough](POSSIBILITIES.md). Run the candidate from source or build an archive with `npm pack --ignore-scripts`. The hosted catalog does not read your local files.
+
 ## Public catalog and hosted MCP
 
 [Browse Quirk Exchange](https://quirk-exchange.vercel.app/) or connect a Streamable HTTP MCP client to `https://quirk-exchange.vercel.app/mcp`. No sign-in is required. Use quirk_search for public keywords, quirk_read_skill for a published skill name and quirk_example for an exact tool ID. The remote service reads a fixed snapshot. It has no private profiles, credentials, user uploads or delegated actions. Use the local CLI for your own material. [Privacy](https://quirk-exchange.vercel.app/privacy) · [Help](https://quirk-exchange.vercel.app/support) · [Terms](https://quirk-exchange.vercel.app/terms)
@@ -25,16 +29,16 @@ Restart the client after installation. Ask it to find a Quirk package for editin
 
 ## Install on your computer
 
-For a public npm release, first check the version and publisher, then install the exact version. If the version is unavailable, use the reviewed archive or source procedure below.
+For the separate 0.3.0 base version, first check the version and publisher, then install the exact version. If the version is unavailable, use the reviewed archive or source procedure below.
 
     npm view quirk-exchange@0.3.0 version maintainers dist.integrity
     npm install -g --ignore-scripts quirk-exchange@0.3.0
     quirk search writing
 
 
-Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable directory containing the reviewed `quirk-exchange-0.3.0.tgz`. If you have the extracted source instead, run `npm pack --offline --ignore-scripts` from its root to create that archive. Confirm the archive came from a source you trust. Install with your normal user account and an npm global directory on your PATH. Check for an existing command named `quirk` before installing.
+Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable directory containing the reviewed `quirk-exchange-0.4.0-rc.1.tgz`. If you have the extracted source instead, run `npm pack --offline --ignore-scripts` from its root to create that archive. Confirm the archive came from a source you trust. Install with your normal user account and an npm global directory on your PATH. Check for an existing command named `quirk` before installing.
 
-    npm install --global --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.3.0.tgz
+    npm install --global --offline --ignore-scripts --no-audit --no-fund ./quirk-exchange-0.4.0-rc.1.tgz
     quirk search writing
     quirk install quirk-line-lock@0.1.0
     quirk run quirk_line_lock --example
@@ -45,6 +49,20 @@ Use Node.js 22 or later with npm. For the **installed CLI**, start in a writable
 Open the new catalog.html to browse offline. Set the command style to “Installed CLI”. The page copies commands and downloads data files. You control changes from the terminal. A single local npm archive is enough for installation. No public npm account or network access is needed.
 
 The installed CLI stores pins, imported releases and receipts under `~/.quirk-exchange`. Back up that directory before replacing the engine with another reviewed archive using the same installation command. Use `npm uninstall --global quirk-exchange` to remove the engine. The data directory remains available for recovery. Set `QUIRK_HOME` to a dedicated absolute directory for a separate local registry. Use one directory per project when different owners or rights apply.
+
+## Preview a package change locally
+
+The candidate CLI includes an offline comparison. Run the first command without a profile. Use the second to check two required tools against your active packages and a proposed exact release.
+
+    node quirk.mjs impact --demo
+    node quirk.mjs impact quirk-line-lock@0.2.0 quirk_line_lock quirk_revision_card
+
+With Line Lock 0.1.0 active, the second command shows Revision Card in `missingNow`. The candidate fills that gap. The old Line Lock example still matches, but the skill text has changed and needs review. The reverse comparison shows what a downgrade would remove. A hypothetical downgrade does not establish that this version is in your rollback history.
+
+Supply package tool names from across a workflow, or omit them for a package comparison alone. The report includes the exact versions and digests, tool and skill additions and removals, skill edits, collisions and a replay of each retained tool’s old example. Keep the report private when checking local imports. The command leaves pins and history untouched. It neither runs your workflow nor grants permission to update it.
+
+For profile checks, exit 0 means no issue was detected by these checks, 1 means inspect the JSON report, and 2 means the preview could not run. A successful demo exits 0 even when it illustrates a gap. Script authors can also use the named export `impact(db, ['package-name@0.2.0', 'required_tool'])` from `quirk-exchange/impact` with an Exchange registry instance.
+
 
 ## Run directly from source
 

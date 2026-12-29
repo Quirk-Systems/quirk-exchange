@@ -27,6 +27,7 @@ def exercise(page, width, dest):
     assert "node quirk.mjs install quirk-line-lock@0.1.0" in page.locator("#panel").inner_text()
     page.select_option("#runner", "quirk")
     assert page.locator(".command.primary code").inner_text() == "quirk install quirk-line-lock@0.1.0"
+    assert "quirk impact quirk-line-lock@0.1.0" in page.locator("#panel").inner_text()
     fits()
     with page.expect_download() as download:
         page.locator(".download").click()

@@ -57,6 +57,7 @@ for(const mobile of [true,false])test('catalog behavior with mobile flag '+mobil
  get('runner').value='quirk';get('runner').onchange()
  assert.ok(!get('panel').textContent.includes('node quirk.mjs install'))
  assert.ok(get('panel').textContent.includes('quirk install quirk-line-lock@0.1.0'))
+ assert.ok(get('panel').textContent.includes('quirk impact quirk-line-lock@0.1.0'))
  assert.equal((await download()).version,'0.1.0')
  get('create').click()
  get('name').value='../test';get('name').oninput()

@@ -11,11 +11,15 @@ const entry=realpathSync(process.argv[1])
 const runner=entry===join(root,'bin.mjs')?'quirk':
   entry===resolve('quirk.mjs')?'node quirk.mjs':
   "node '"+entry.replaceAll("'",process.platform==='win32'?"''":"'\\''")+"'"
-const usage=`Quirk Exchange   0.3.0   •   Node.js 22+
+const usage=`Quirk Exchange   0.4.0-rc.1   •   Node.js 22+
   ${runner} search [words]
   show NAME[@VERSION]   install NAME[@VERSION]   list   history
   unify --example    unify INPUT.json    (requires quirk-unify)
   run TOOL --example    run TOOL INPUT.json     skill SKILL
+  protected ORIGINAL.txt REVISION.txt EDITABLE.json
+  possibilities bind FILE OWNER PROJECT    possibilities list | sync
+  possibilities review ID NEW.json         possibilities ack REVIEW_ID
+  impact NAME@VERSION [TOOL ...]   impact --demo
   update NAME[@VERSION]   rollback NAME   remove NAME
   create NAME    validate FOLDER    pack FOLDER [OUT]
   inspect FILE   import FILE [SHA256]   export NAME[@VERSION] [OUT]
@@ -34,11 +38,11 @@ function plugin(dest){
   mkdirSync(join(path,'.codex-plugin'),{recursive:true})
   mkdirSync(join(path,'skills'))
   save(join(target,'.agents/plugins/marketplace.json'),{name:'quirk-community',interface:{displayName:'Quirk Exchange'},plugins:[{name:'quirk-exchange',source:{source:'local',path:'./plugins/quirk-exchange'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'}]})
-  const meta={name:'quirk-exchange',version:'0.3.0',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
+  const meta={name:'quirk-exchange',version:'0.4.0-rc.1',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
   save(join(path,'plugin.json'),meta)
   save(join(path,'.codex-plugin/plugin.json'),meta)
   save(join(path,'.mcp.json'),{mcpServers:{'quirk-exchange':{cwd:'.',command:'node',args:['./server.mjs']}}})
-  for(const file of ['server.mjs','sdk.mjs','registry.mjs','core.mjs','LICENSE'])copyFileSync(join(root,file),join(path,file))
+  for(const file of ['server.mjs','sdk.mjs','registry.mjs','core.mjs','possibilities.mjs','rediscovery.mjs','LICENSE'])copyFileSync(join(root,file),join(path,file))
   save(join(path,'registry.json'),{releases:s.active.map(pack),references:[]})
   mkdirSync(join(path,'.quirk'))
   save(join(path,'.quirk/state.json'),{active:s.pins,releases:[],history:{},log:[]})
@@ -59,6 +63,35 @@ try{
     case 'show':print(db.list().find(p=>p.name===a&&p.status==='reference')??db.bundle(a));break
     case 'list':print(db.snapshot().pins);break
     case 'history':print(db.log());break
+    case 'protected':{
+      assert(a && b && rest.length===1,'Expected source, revision and editable indexes')
+      const {checkProtected}=await import('./protected.mjs')
+      const utf8=file=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(readFileSync(file))
+      const report=checkProtected(utf8(a),utf8(b),read(rest[0]))
+      print(report)
+      if(!report.ok)process.exitCode=1
+      break
+    }
+    case 'possibilities':{
+      if(a==='bind' && b && rest.length===2) print(db.bindPossibilities(read(b),...rest))
+      else if(a==='list' && b===undefined) print(db.possibilities())
+      else if(a==='sync' && b===undefined) print(db.syncPossibilities())
+      else if(a==='ack' && b && !rest.length) print(db.acknowledge(b))
+      else if(a==='review' && b && rest.length===1 && rest[0].endsWith('.json')){
+        const {question}=await import('./possibilities.mjs')
+        const card=question(db.possibilities(),b)
+        writeFileSync(rest[0],json(card),{flag:'wx',mode:0o600})
+        print({file:rest[0],reviewId:card.revision,authority:'none'})
+      }else throw Error('Check possibilities arguments. Run help')
+      break
+    }
+    case 'impact':{
+      const {impact}=await import('./impact.mjs')
+      const report=impact(db,process.argv.slice(3))
+      print(report)
+      if(a!=='--demo'&&report.results[0].needsReview)process.exitCode=1
+      break
+    }
     case 'install':case 'update':case 'remove':case 'rollback':
       assert(!b&&(!['remove','rollback'].includes(cmd)||!a.includes('@')),'Check selector')
       print(db.install(a,cmd));break
@@ -115,4 +148,4 @@ try{
     case 'help':case '--help':case undefined:print(usage);break
     default:throw Error('Unknown command. Run '+runner+' help')
   }
-}catch(e){console.error('Quirk:',e.message);process.exitCode=1}
+}catch(e){console.error('Quirk:',e.message);process.exitCode=cmd==='impact'?2:1}
