@@ -60,6 +60,21 @@ test('Unify distinguishes rejected controls, absent trials and stale test eviden
   for(const row of Object.values(unknown))row.sha256='unknown'
   assert.equal(run(unknown).status,'incomplete')
 })
+test('Unify does not infer a stale trial from missing labels in any letter case',()=>{
+  for(const key of ['owner','project','subject','scope','revision']){
+    for(const value of ['unknown','UNKNOWN','UnKnOwN','unobserved','Unobserved']){
+      const x=input()
+      x.trial[key]=value
+      const r=run(x)
+      assert.deepEqual(r.missing,['trial.'+key])
+      assert.equal(r.status,'incomplete')
+    }
+  }
+  const x=input()
+  x.trial.owner='UNKNOWN'
+  x.trial.revision='r1'
+  assert.equal(run(x).status,'stale_trial')
+})
 test('Unify needs independent locators and tracks changed observations',()=>{
   const x=input()
   x.consumer.reference=x.source.reference

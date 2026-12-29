@@ -18,10 +18,11 @@ const ordered=(s,x)=>s.required.map(k=>x[k])
 function reconcile({source:a,consumer:b,trial:t}){
   const identity=['owner','project','subject','scope']
   const different=[...identity,'revision','sha256'].filter(k=>a[k]!==b[k])
+  const absent=value=>['unknown','unobserved'].includes(value.toLowerCase())
   const missing=[]
   for(const [name,row] of Object.entries({source:a,consumer:b,trial:t})){
     for(const key of (name==='trial'?trial:reading).required)
-      if(['unknown','unobserved'].includes(row[key].toLowerCase()))missing.push(name+'.'+key)
+      if(absent(row[key]))missing.push(name+'.'+key)
   }
   const trace=[a.reference,b.reference,t.reference]
   const distinct=new Set(trace).size===trace.length
@@ -31,7 +32,7 @@ function reconcile({source:a,consumer:b,trial:t}){
   else if(different.includes('revision'))status='revision_changed'
   else if(different.includes('sha256')&&a.sha256!=='unknown'&&b.sha256!=='unknown')status='content_conflict'
   else if([...identity,'revision','sha256'].some(k=>t[k]!==a[k]&&
-    t[k]!=='unknown'&&a[k]!=='unknown'))status='stale_trial'
+    !absent(t[k])&&!absent(a[k])))status='stale_trial'
   else if(t.positive==='fail'||t.negative==='fail')status='handoff_failed'
   else if(missing.length||!distinct)status='incomplete'
   else status='consistent'
