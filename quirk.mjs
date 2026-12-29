@@ -1,0 +1,97 @@
+import {mkdirSync,writeFileSync,readFileSync,copyFileSync} from 'node:fs'
+import {resolve,join} from 'node:path'
+import {create,assert,name,pack,inspect} from './sdk.mjs'
+import {root,read,registry} from './registry.mjs'
+import {api,stdio,spec} from './server.mjs'
+const json=x=>JSON.stringify(x,null,2)+'\n'
+const save=(file,value)=>writeFileSync(file,typeof value==='string'?value:json(value),{flag:'wx'})
+const print=x=>console.log(typeof x==='string'?x:JSON.stringify(x,null,2))
+const usage=`Quirk Exchange   0.2.0   •   Node.js 22+
+  node quirk.mjs search [words]
+  show NAME[@VERSION]   install NAME[@VERSION]   list   history
+  run TOOL --example    run TOOL INPUT.json     skill SKILL
+  update NAME[@VERSION]   rollback NAME   remove NAME
+  create NAME    validate FOLDER    pack FOLDER [OUT]
+  inspect FILE   import FILE [SHA256]   export NAME[@VERSION] [OUT]
+  exchange OUT.html   plugin NEW_FOLDER   spec   api   mcp
+`
+const [cmd,a,b,...rest]=process.argv.slice(2)
+const db=registry()
+function plugin(dest){
+  const s=db.snapshot()
+  assert(s.active.length,'Install at least one package')
+  const target=resolve(dest)
+  const path=join(target,'plugins/quirk-exchange')
+  mkdirSync(target)
+  mkdirSync(join(target,'.agents/plugins'),{recursive:true})
+  mkdirSync(join(path,'.codex-plugin'),{recursive:true})
+  mkdirSync(join(path,'skills'))
+  save(join(target,'.agents/plugins/marketplace.json'),{name:'quirk-community',interface:{displayName:'Quirk Exchange'},plugins:[{name:'quirk-exchange',source:{source:'local',path:'./plugins/quirk-exchange'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'}]})
+  const meta={name:'quirk-exchange',version:'0.2.0',description:'Run a pinned set of Quirk capabilities.',skills:'./skills/',mcpServers:'./.mcp.json'}
+  save(join(path,'plugin.json'),meta)
+  save(join(path,'.codex-plugin/plugin.json'),meta)
+  save(join(path,'.mcp.json'),{mcpServers:{'quirk-exchange':{cwd:'.',command:'node',args:['./server.mjs']}}})
+  for(const file of ['server.mjs','sdk.mjs','registry.mjs','core.mjs','LICENSE'])copyFileSync(join(root,file),join(path,file))
+  save(join(path,'registry.json'),{releases:s.active.map(pack),references:[]})
+  mkdirSync(join(path,'.quirk'))
+  save(join(path,'.quirk/state.json'),{active:s.pins,releases:[],history:{},log:[]})
+  save(join(path,'NOTICES.txt'),s.active.map(p=>p.name+' '+p.version+'\n'+p.source+'\n'+p.notice).join('\n\n'))
+  for(const sk of s.skills){
+    mkdirSync(join(path,'skills',sk.name))
+    save(join(path,'skills',sk.name,'SKILL.md'),sk.markdown)
+    for(const file of sk.files||[]){
+      mkdirSync(join(path,'skills',sk.name,file.path.split('/')[0]),{recursive:true})
+      save(join(path,'skills',sk.name,file.path),file.text)
+    }
+  }
+  print({marketplace:target,installed:s.pins})
+}
+try{
+  switch(cmd){
+    case 'search':print(db.list(process.argv.slice(3).join(' ')).map(p=>p.name+'@'+p.version+' ['+p.status+'] '+p.description).join('\n')||'No matches');break
+    case 'show':print(db.list().find(p=>p.name===a&&p.status==='reference')??db.bundle(a));break
+    case 'list':print(db.snapshot().pins);break
+    case 'history':print(db.log());break
+    case 'install':case 'update':case 'remove':case 'rollback':
+      assert(!b&&(!['remove','rollback'].includes(cmd)||!a.includes('@')),'Check selector')
+      print(db.install(a,cmd));break
+    case 'skill':print(db.snapshot().readSkill(a));break
+    case 'run':{
+      const s=db.snapshot(),tool=s.tools.find(t=>t.name===a)
+      if(b==='--example')assert(tool,'Install package first or supply JSON for discovery')
+      print(s.call(a,b==='--example'?tool.example:read(b)));break
+    }
+    case 'create':{
+      const p=create(a);mkdirSync(p.name);save(join(p.name,'quirk.json'),p)
+      print('Edit '+p.name+'/quirk.json then run node quirk.mjs pack '+p.name);break
+    }
+    case 'validate':case 'pack':{
+      const bundle=pack(read(join(a,'quirk.json')))
+      const dest=b||bundle.manifest.name+'.quirk.json'
+      if(cmd==='pack')save(dest,bundle)
+      print({name:bundle.manifest.name,version:bundle.manifest.version,sha256:bundle.sha256,...cmd==='pack'?{file:dest}:{}});break
+    }
+    case 'inspect':case 'import':{
+      const bundle=read(a);inspect(bundle)
+      if(b)assert(b===bundle.sha256,'Expected digest differs')
+      print(cmd==='import'?db.ingest(bundle):bundle);break
+    }
+    case 'export':{
+      const bundle=db.bundle(a),file=b||bundle.manifest.name+'.quirk.json'
+      save(file,bundle);print({file,sha256:bundle.sha256});break
+    }
+    case 'exchange':{
+      assert(a?.endsWith('.html'),'Supply a new .html output path')
+      const data=JSON.stringify({packages:db.list('',true)}).replaceAll('<','\\u003c')
+      const template=readFileSync(join(root,'template.html'),'utf8')
+      save(a,template.replace('__REGISTRY_JSON__',()=>data))
+      print('Created '+a+' with all catalog entries and latest release bundles. Review contents before sharing.');break
+    }
+    case 'plugin':plugin(a);break
+    case 'spec':print(spec(db.snapshot()));break
+    case 'api':api(db.snapshot(),process.env.QUIRK_TOKEN).listen(7381,'127.0.0.1',()=>console.log('Quirk API and MCP on http://127.0.0.1:7381'));break
+    case 'mcp':stdio(db.snapshot());break
+    case 'help':case '--help':case undefined:print(usage);break
+    default:throw Error('Unknown command. Run node quirk.mjs help')
+  }
+}catch(e){console.error('Quirk:',e.message);process.exitCode=1}

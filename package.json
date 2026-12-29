@@ -1,0 +1,11 @@
+{
+  "name":"quirk-exchange",
+  "version":"0.2.0",
+  "description":"Local registry, creator SDK and portable capability exchange for Quirk",
+  "license":"MIT",
+  "private":true,
+  "type":"module",
+  "engines":{"node":">=22"},
+  "exports":{"./sdk":"./sdk.mjs","./registry":"./registry.mjs"},
+  "scripts":{"test":"node --test test.mjs","start":"node quirk.mjs api","demo":"node demo.mjs"}
+}
