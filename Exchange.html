@@ -329,8 +329,11 @@ function creator(){
  $('create').setAttribute('aria-pressed','true');$('discover').setAttribute('aria-pressed','false');
  $('toggle').textContent='Discover packages →';preview();window.scrollTo(0,0);$('name').focus({preventScroll:true})
 }
+const catalogNames=new Set();
 function preview(){
- const name=$('name').value, valid=safeName(name), area=$('instructions');area.replaceChildren();
+ const name=$('name').value, taken=catalogNames.has(name);
+ const valid=safeName(name)&&!taken, area=$('instructions');area.replaceChildren();
+ $('namehint').textContent=taken?'This name appears in the catalog. Choose a different name or continue editing the existing project.':'Use 2–48 lowercase letters, digits or single internal hyphens. Start with a letter and avoid reserved names.';
  $('name').setAttribute('aria-invalid',String(!valid));$('namehint').classList.toggle('warn',!valid);
  if(!valid){area.append(el('p','Choose a valid name to generate commands.'));return}
  const list=el('ol',null,'steps');
@@ -361,6 +364,7 @@ function boot(){
  const raw=JSON.parse($('registry').textContent);
  if(!Array.isArray(raw.packages))throw Error('Missing registry');
  const packages=raw.packages.slice().sort((a,b)=>Number(available(b))-Number(available(a))||a.name.localeCompare(b.name));
+ for(const p of packages)catalogNames.add(p.name);
  const total=packages.filter(available).length;
  $('totals').append(statusBadge({status:'available'},total),statusBadge({},packages.length-total));
  const cat=$('category'), status=$('status'), q=$('q'),rows=$('rows');

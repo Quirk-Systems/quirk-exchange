@@ -1,4 +1,12 @@
-# Exchange 0.3.0 · local distribution
+# Exchange 0.3.1 · local distribution
+
+The creator now warns when a name appears in the displayed catalog and withholds the create command. The CLI rejects bundled and reference names before creating any project files. This avoids starting a project that would fail at import. Existing projects, pins and package versions are unchanged.
+
+The local CLI, generated local plugin and local MCP server report 0.3.1. The public lookup service and public marketplace plugin keep their separate 0.2.1 contract. The hosted page includes the same creator check as the offline catalog. Deployment and publication are separate steps.
+
+Run [the verification checks](VERIFICATION.md) and review the exact npm archive before promotion.
+
+## Exchange 0.3.0 · local distribution
 
 This source adds Quirk Unify 0.2.0 and its local comparison contract. It corrects the commands shown after installation, limits npm contents to named files and exercises rollback and rejection reasons. A pin cannot update across publisher or source boundaries. Test a new profile independently when ownership changes.
 
@@ -6,7 +14,7 @@ The remote lookup protocol and public plugin remain at 0.2.1. Only their bundled
 
 Run the checks in VERIFICATION.md before promotion. Use the repository checkout for hosted tests and the local distribution for isolated installation.
 
-# Quirk Exchange 0.2.1
+## Quirk Exchange 0.2.1
 
 The release starts with the 31 verified source files from the 0.2.1 candidate. Compared with 0.2.0 it adds the installed CLI with a separate user profile, release-specific downloads, a bundled-only export default, and onboarding and browser checks. Copilot draft #1 had no changed files at 95754bbd8ae6f02252bf6030e754ead83206ab63. No generated source was needed.
 

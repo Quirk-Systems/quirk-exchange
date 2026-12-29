@@ -61,6 +61,13 @@ for(const mobile of [true,false])test('catalog behavior with mobile flag '+mobil
  get('create').click()
  get('name').value='../test';get('name').oninput()
  assert.equal(get('name').attributes['aria-invalid'],'true')
+ for(const reserved of ['quirk-line-lock','quirk-applause-gate']){
+  get('name').value=reserved;get('name').oninput()
+  assert.equal(get('name').attributes['aria-invalid'],'true')
+  assert.match(get('namehint').textContent,/appears in the catalog/)
+  assert.ok(!get('instructions').querySelector('code'))
+ }
  get('name').value='workshop';get('name').oninput()
+ assert.equal(get('name').attributes['aria-invalid'],'false')
  assert.ok(get('instructions').textContent.includes('quirk run workshop_note --example'))
 })

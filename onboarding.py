@@ -69,6 +69,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert json.loads(cli(1, 'list')) == {}
     print("Two isolated offline npm installs, search, run, update and rollback passed")
 
+    for reserved in ('quirk-line-lock', 'quirk-applause-gate'):
+        cli(0, 'create', reserved, expected_error='Bundled and reference names are reserved. Choose a different package name.')
+        assert not (people[0] / reserved).exists()
     created = cli(0, 'create', 'fresh-start')
     assert created.strip().endswith('then run quirk pack fresh-start')
     package = people[0] / 'fresh-start.quirk.json'
